@@ -5,7 +5,7 @@ import { formatWeekRange, fromIsoDate } from '../utils/week'
 
 export default function ShoppingListPage() {
      const [searchParams] = useSearchParams()
-     const weekStart = searchParams.get('weekStart')   // TODO 1: kiểu của weekStart là gì?
+     const weekStart = searchParams.get('weekStart')  
 
      const [list, setList] = useState<ShoppingList | null>(null)
      const [loading, setLoading] = useState(true)
@@ -45,10 +45,11 @@ export default function ShoppingListPage() {
                <h1>Shopping list</h1>
                <p className='muted'>Generated from the plan for {formatWeekRange(fromIsoDate(list.weekStart))}</p>
 
-               <ul className=''>
+               <ul className='recipe-list'>
                     {list.items.map((item) => (
                          <li key={item.ingredientId} className='card recipe-card'>
-                              {item.name} {item.quantity}-{item.unit}
+                              <span>{item.name}</span>
+                              <span>{item.quantity}  {item.unit}</span>
                          </li>
 
                     ))}
