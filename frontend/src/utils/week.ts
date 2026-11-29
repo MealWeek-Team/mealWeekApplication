@@ -39,7 +39,7 @@ export function toIsoDate(date: Date): string {
     }
 
 export function fromIsoDate(iso: string):Date {
-  const [year, monthIndex, day] = iso.split('-').map(Number)
-  return new Date(year, monthIndex -1, day)
+  const [year, month, day] = iso.split('-').map(Number)
+  return new Date(year, month -1, day)
 }
 
