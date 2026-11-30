@@ -1,6 +1,7 @@
 
 const Recipe = require('../models/Recipe');
 const Ingredient = require('../models/Ingredient');
+const MealPlan = require('../models/MealPlan');
 const mongoose = require('mongoose');
 
 // Validate ingredient references and lock them within the transaction
@@ -230,16 +231,29 @@ async function deleteRecipe(req, res) {
             });
         }
 
-        const recipe = await Recipe.findOneAndDelete({
+        const existingRecipe = await Recipe.findOne({
             _id: req.params.id,
             createdBy: req.userId
         });
 
-        if (!recipe) {
+        if (!existingRecipe) {
             return res.status(404).json({
                 message: 'Recipe not found'
             });
         }
+
+        const isPlanned = await MealPlan.exists({
+            user: req.userId,
+            recipe: existingRecipe._id
+        });
+
+        if (isPlanned) {
+            return res.status(409).json({
+                message: 'Recipe is used in a meal plan and cannot be deleted'
+            });
+        }
+
+        await existingRecipe.deleteOne();
 
         return res.status(200).json({
             message: 'Recipe deleted successfully'

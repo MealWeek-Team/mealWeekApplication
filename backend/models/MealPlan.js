@@ -23,6 +23,15 @@ const mealPlanSchema = new mongoose.Schema(
             ref: 'Recipe',
             required: true,
         },
+        servings: {
+            type: Number,
+            required: true,
+            min: 1,
+            validate: {
+                validator: Number.isInteger,
+                message: 'Servings must be a positive integer'
+            }
+        },
     },
     {
         timestamps: true,
@@ -30,9 +39,9 @@ const mealPlanSchema = new mongoose.Schema(
     }
 );
 
-// One meal slot per user per day
+// A recipe may appear at most once in a user's slot; a slot can contain many recipes.
 mealPlanSchema.index(
-    { user: 1, date: 1, mealSlot: 1 },
+    { user: 1, date: 1, mealSlot: 1, recipe: 1 },
     { unique: true }
 );
 
