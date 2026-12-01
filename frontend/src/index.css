@@ -68,6 +68,11 @@ h1 { font-size: 24px; margin: 0 0 16px; }
 .planner-cell { min-height: 72px; border: 1px dashed var(--border); border-radius: 8px;
   background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
 .planner-cell:hover { border-color: var(--green); color: var(--green); }
+.planner-cell-filled { border-style:solid; color: var(--text); display: flex; flex-direction: column; justify-content: space-between; padding: 8px; cursor: default; }
+.planner-cell-filled:hover { color: var(--text); }
+.planner-cell-filled select { width: 100%; min-width: 0; font: inherit; }
+.planner-cell-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+.planner-cell-actions button { font: inherit; font-size: 12px; padding: 2px 6px; cursor: pointer; }
 
 @media (max-width: 600px) {
   .topbar { flex-wrap: wrap; gap: 8px 16px; padding: 10px 16px; }
