@@ -31,6 +31,7 @@ export default function PlannerPage() {
   const [plannedServings, setPlannedServings] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
   const [savingKey, setSavingKey] = useState('')
+  const [expandedEntryId, setExpandedEntryId] = useState('')
   const [error, setError] = useState('')
   const navigate = useNavigate()
   const days = weekDays(weekStart)
@@ -106,7 +107,7 @@ export default function PlannerPage() {
     const servings = Number(plannedServings[entry.id])
     if (!Number.isInteger(servings) || servings < 1) {
       setError('Planned servings must be a positive integer.')
-      return
+      return false
     }
 
     setError('')
@@ -114,8 +115,10 @@ export default function PlannerPage() {
     try {
       const updated = await updateMealPlanServings(entry.id, servings)
       setEntries((previous) => previous.map((item) => item.id === updated.id ? updated : item))
+      return true
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update servings.')
+      return false
     } finally {
       setSavingKey('')
     }
@@ -180,39 +183,56 @@ export default function PlannerPage() {
                 return (
                   <div key={date} className="planner-cell">
                     {cellEntries.map((entry) => (
-                      <div key={entry.id} className="planner-entry">
-                        <strong>{entry.recipe.name}</strong>
-                        <label className="planner-servings">
-                          Servings
-                          <input
-                            type="number"
-                            min="1"
-                            step="1"
-                            value={plannedServings[entry.id] ?? String(entry.servings)}
-                            onChange={(event) => setPlannedServings((previous) => ({
-                              ...previous,
-                              [entry.id]: event.target.value,
-                            }))}
-                          />
-                        </label>
-                        <div className="planner-entry-actions">
-                          <button
-                            type="button"
-                            className="link-button"
-                            disabled={savingKey === entry.id}
-                            onClick={() => handleSaveServings(entry)}
-                          >
-                            Save
-                          </button>
-                          <button
-                            type="button"
-                            className="link-button"
-                            disabled={savingKey === entry.id}
-                            onClick={() => handleRemove(entry)}
-                          >
-                            Remove
-                          </button>
-                        </div>
+                      <div key={entry.id} className={`planner-entry${expandedEntryId === entry.id ? ' is-expanded' : ''}`}>
+                        <button
+                          type="button"
+                          className="planner-entry-toggle"
+                          aria-label={`Edit ${entry.recipe.name}, ${entry.servings} servings`}
+                          aria-expanded={expandedEntryId === entry.id}
+                          aria-controls={expandedEntryId === entry.id ? `planner-entry-details-${entry.id}` : undefined}
+                          title={entry.recipe.name}
+                          onClick={() => setExpandedEntryId((current) => current === entry.id ? '' : entry.id)}
+                        >
+                          <span>{entry.recipe.name}</span>
+                          <span aria-hidden="true"> ×{entry.servings}</span>
+                        </button>
+                        {expandedEntryId === entry.id && (
+                          <div id={`planner-entry-details-${entry.id}`} className="planner-entry-details">
+                            <label className="planner-servings">
+                              Servings
+                              <input
+                                type="number"
+                                min="1"
+                                step="1"
+                                value={plannedServings[entry.id] ?? String(entry.servings)}
+                                onChange={(event) => setPlannedServings((previous) => ({
+                                  ...previous,
+                                  [entry.id]: event.target.value,
+                                }))}
+                              />
+                            </label>
+                            <div className="planner-entry-actions">
+                              <button
+                                type="button"
+                                className="link-button"
+                                disabled={savingKey === entry.id}
+                                onClick={async () => {
+                                  if (await handleSaveServings(entry)) setExpandedEntryId('')
+                                }}
+                              >
+                                Save
+                              </button>
+                              <button
+                                type="button"
+                                className="link-button"
+                                disabled={savingKey === entry.id}
+                                onClick={() => handleRemove(entry)}
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     ))}
 
