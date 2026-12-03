@@ -1,7 +1,8 @@
+
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth.ts'
-import { deleteRecipe, listMyRecipes, type Recipe } from '../api/recipes'
+import { deleteRecipe, listMyRecipes, DIETARY_TAGS, type Recipe } from '../api/recipes'
 import { getIngredientCatalog, type Ingredient } from '../api/ingredients'
 
 export default function RecipesPage() {
@@ -9,6 +10,8 @@ export default function RecipesPage() {
   const [recipes, setRecipes] = useState<Recipe[]>([])
   const [ingredients, setIngredients] = useState<Ingredient[]>([])
   const [search, setSearch] = useState('')
+  const [maxPrepTime, setMaxPrepTime] = useState('')
+  const [dietaryTag, setDietaryTag] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [catalogError, setCatalogError] = useState('')
@@ -57,7 +60,17 @@ export default function RecipesPage() {
       )
     )
 
-    return matchesName || matchesIngredient
+    const matchesTime =
+      maxPrepTime === '' ||
+      recipe.prepMinutes <= Number(maxPrepTime)
+
+    const matchesDiet =
+      dietaryTag === '' ||
+      recipe.tags.includes(dietaryTag)
+
+    return (matchesName || matchesIngredient) &&
+      matchesTime &&
+      matchesDiet
   })
 
   async function handleDelete(recipe: Recipe) {
@@ -78,7 +91,9 @@ export default function RecipesPage() {
     <>
       <div className="page-header">
         <h1>My Recipes</h1>
-        <Link className="btn btn-primary" to="/recipes/new">+ New recipe</Link>
+        <Link className="btn btn-primary" to="/recipes/new">
+          + New recipe
+        </Link>
       </div>
 
       <input
@@ -97,6 +112,63 @@ export default function RecipesPage() {
         }}
       />
 
+      <div style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: '16px',
+        alignItems: 'end',
+        marginBottom: '16px'
+      }}>
+        <label style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '6px'
+        }}>
+          Maximum preparation time
+          <select
+            value={maxPrepTime}
+            onChange={(event) => setMaxPrepTime(event.target.value)}
+          >
+            <option value="">Any time</option>
+            <option value="15">15 minutes</option>
+            <option value="30">30 minutes</option>
+            <option value="45">45 minutes</option>
+            <option value="60">60 minutes</option>
+          </select>
+        </label>
+
+        <label style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '6px'
+        }}>
+          Dietary tag
+          <select
+            value={dietaryTag}
+            onChange={(event) => setDietaryTag(event.target.value)}
+          >
+            <option value="">All diets</option>
+            {DIETARY_TAGS.map((tag) => (
+              <option key={tag} value={tag}>
+                {tag}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            setSearch('')
+            setMaxPrepTime('')
+            setDietaryTag('')
+          }}
+        >
+          Clear filters
+        </button>
+      </div>
+
       {error && <p role="alert" className="error">{error}</p>}
       {catalogError && <p role="alert" className="error">{catalogError}</p>}
 
@@ -114,12 +186,16 @@ export default function RecipesPage() {
                   {recipe.prepMinutes} min - {recipe.servings} servings - {recipe.ingredients.length} ingredients
                 </p>
                 <div className="tags">
-                  {recipe.tags.map((tag) => <span key={tag} className="tag">{tag}</span>)}
+                  {recipe.tags.map((tag) => (
+                    <span key={tag} className="tag">{tag}</span>
+                  ))}
                 </div>
               </div>
 
               <div className="actions">
-                <Link to={`/recipes/${recipe.id}/edit`} className="btn">Edit</Link>
+                <Link to={`/recipes/${recipe.id}/edit`} className="btn">
+                  Edit
+                </Link>
                 <button
                   type="button"
                   className="btn btn-danger"
