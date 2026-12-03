@@ -2,17 +2,22 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth.ts'
 import { deleteRecipe, listMyRecipes, type Recipe } from '../api/recipes'
+import { getIngredientCatalog, type Ingredient } from '../api/ingredients'
 
 export default function RecipesPage() {
   const { user } = useAuth()
   const [recipes, setRecipes] = useState<Recipe[]>([])
+  const [ingredients, setIngredients] = useState<Ingredient[]>([])
+  const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [catalogError, setCatalogError] = useState('')
 
   useEffect(() => {
     if (!user) return
 
     let cancelled = false
+
     listMyRecipes()
       .then((list) => {
         if (!cancelled) setRecipes(list)
@@ -24,10 +29,36 @@ export default function RecipesPage() {
         if (!cancelled) setLoading(false)
       })
 
+    getIngredientCatalog()
+      .then((catalog) => {
+        if (!cancelled) {
+          setIngredients(catalog)
+          setCatalogError('')
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setCatalogError('Ingredient search is currently unavailable.')
+      })
+
     return () => {
       cancelled = true
     }
   }, [user])
+
+  const query = search.trim().toLowerCase()
+
+  const filteredRecipes = recipes.filter((recipe) => {
+    const matchesName = recipe.name.toLowerCase().includes(query)
+
+    const matchesIngredient = recipe.ingredients.some((item) =>
+      ingredients.some((ingredient) =>
+        ingredient.id === item.ingredientId &&
+        ingredient.name.toLowerCase().includes(query)
+      )
+    )
+
+    return matchesName || matchesIngredient
+  })
 
   async function handleDelete(recipe: Recipe) {
     if (!window.confirm(`Delete "${recipe.name}"?`)) return
@@ -50,13 +81,32 @@ export default function RecipesPage() {
         <Link className="btn btn-primary" to="/recipes/new">+ New recipe</Link>
       </div>
 
-      {error && <p role="alert" className="error">{error}</p>}
+      <input
+        type="search"
+        aria-label="Search recipes by name or ingredient"
+        placeholder="Search by recipe name or ingredient..."
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+        style={{
+          width: '100%',
+          padding: '12px',
+          marginBottom: '16px',
+          border: '1px solid #ccc',
+          borderRadius: '8px',
+          boxSizing: 'border-box'
+        }}
+      />
 
-      {recipes.length === 0 ? (
+      {error && <p role="alert" className="error">{error}</p>}
+      {catalogError && <p role="alert" className="error">{catalogError}</p>}
+
+      {error && recipes.length === 0 ? null : recipes.length === 0 ? (
         <p className="muted">No recipes yet. Create your first one.</p>
+      ) : filteredRecipes.length === 0 ? (
+        <p className="muted">No matching recipes found.</p>
       ) : (
         <ul className="recipe-list">
-          {recipes.map((recipe) => (
+          {filteredRecipes.map((recipe) => (
             <li key={recipe.id} className="card recipe-card">
               <div>
                 <h2>{recipe.name}</h2>
