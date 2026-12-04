@@ -178,7 +178,6 @@ export default function PlannerPage() {
                 const date = toIsoDate(day)
                 const key = cellKey(date, slot)
                 const cellEntries = entries.filter((entry) => entry.date === date && entry.mealSlot === slot)
-                const existingRecipes = new Set(cellEntries.map((entry) => entry.recipe.id))
 
                 return (
                   <div key={date} className="planner-cell">
@@ -240,14 +239,13 @@ export default function PlannerPage() {
                       <select
                         aria-label={`Recipe for ${slot} on ${date}`}
                         value={selectedRecipe[key] ?? ''}
-                        disabled={recipes.length === existingRecipes.size}
                         onChange={(event) => setSelectedRecipe((previous) => ({
                           ...previous,
                           [key]: event.target.value,
                         }))}
                       >
                         <option value="">Add recipe...</option>
-                        {recipes.filter((recipe) => !existingRecipes.has(recipe.id)).map((recipe) => (
+                        {recipes.map((recipe) => (
                           <option key={recipe.id} value={recipe.id}>{recipe.name}</option>
                         ))}
                       </select>

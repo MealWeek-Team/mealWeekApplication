@@ -39,10 +39,9 @@ const mealPlanSchema = new mongoose.Schema(
     }
 );
 
-// A recipe may appear at most once in a user's slot; a slot can contain many recipes.
+// Each user's weekly plan is queried by date and slot; repeated recipes are allowed.
 mealPlanSchema.index(
-    { user: 1, date: 1, mealSlot: 1, recipe: 1 },
-    { unique: true }
+    { user: 1, date: 1, mealSlot: 1 }
 );
 
 module.exports = mongoose.model('MealPlan', mealPlanSchema);

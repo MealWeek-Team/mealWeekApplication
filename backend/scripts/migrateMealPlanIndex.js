@@ -18,16 +18,22 @@ async function migrate() {
     }
 
     const indexes = await MealPlan.collection.indexes();
-    const legacyIndex = indexes.find(({ key, unique }) =>
+    const obsoleteIndexes = indexes.filter(({ key, unique }) =>
         unique &&
         key.user === 1 &&
         key.date === 1 &&
         key.mealSlot === 1 &&
-        Object.keys(key).length === 3
+        (
+            Object.keys(key).length === 3 ||
+            (
+                key.recipe === 1 &&
+                Object.keys(key).length === 4
+            )
+        )
     );
 
-    if (legacyIndex) {
-        await MealPlan.collection.dropIndex(legacyIndex.name);
+    for (const index of obsoleteIndexes) {
+        await MealPlan.collection.dropIndex(index.name);
     }
 
     await MealPlan.updateMany(
@@ -38,10 +44,7 @@ async function migrate() {
         { servings: { $exists: false } },
         { $set: { servings: 1 } }
     );
-    await MealPlan.collection.createIndex(
-        { user: 1, date: 1, mealSlot: 1, recipe: 1 },
-        { unique: true }
-    );
+    await MealPlan.collection.createIndex({ user: 1, date: 1, mealSlot: 1 });
 }
 
 migrate()
