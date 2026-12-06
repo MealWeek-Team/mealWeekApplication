@@ -14,6 +14,7 @@ export default function RecipeFormPage() {
 
   const [name, setName] = useState('')
   const [prepMinutes, setPrepMinutes] = useState('30')
+  const [servings, setServings] = useState('1')
   const [tags, setTags] = useState<string[]>([])
   const [ingredients, setIngredients] = useState<IngredientDraft[]>([])
   const [ingredientCatalog, setIngredientCatalog] = useState<Ingredient[]>([])
@@ -41,18 +42,15 @@ export default function RecipeFormPage() {
       })
 
     if (isEdit && user) {
-      getRecipe(Number(id), user.id)
+      getRecipe(id)
         .then((recipe) => {
           if (cancelled) return
-          if (!recipe) {
-            setError('Recipe not found.')
-          } else {
-            setName(recipe.name)
-            setPrepMinutes(recipe.prepMinutes.toString())
-            setTags(recipe.tags)
-            setIngredients(recipe.ingredients.map((i) => ({ ingredientId: String(i.ingredientId), quantity: i.quantity.toString() })))
-            setInstructions(recipe.instructions)
-          }
+          setName(recipe.name)
+          setPrepMinutes(recipe.prepMinutes.toString())
+          setServings(recipe.servings.toString())
+          setTags(recipe.tags)
+          setIngredients(recipe.ingredients.map((i) => ({ ingredientId: String(i.ingredientId), quantity: i.quantity.toString() })))
+          setInstructions(recipe.instructions)
         })
         .catch((err) => {
           if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load recipe.')
@@ -75,6 +73,7 @@ export default function RecipeFormPage() {
   function validate(): string {
     if (!name.trim()) return 'Name is required.'
     if (!Number.isInteger(Number(prepMinutes)) || Number(prepMinutes) <= 0) return 'Preparation time must be a positive integer.'
+    if (!Number.isInteger(Number(servings)) || Number(servings) <= 0) return 'Base servings must be a positive integer.'
     if (ingredients.length === 0) return 'At least one ingredient is required.'
     if (ingredients.some((item) => !ingredientCatalog.some((catalogItem) => catalogItem.id === item.ingredientId))) return 'Select a valid ingredient for every row.'
     if (ingredients.some((i) => !isValidQuantity(i.quantity))) return 'All ingredient quantities must be greater than zero.'
@@ -95,6 +94,7 @@ export default function RecipeFormPage() {
     const input: RecipeInput = {
       name: name.trim(),
       prepMinutes: Number(prepMinutes),
+      servings: Number(servings),
       tags,
       ingredients: ingredients.map((i) => ({ ingredientId: i.ingredientId, quantity: Number(i.quantity) })),
       instructions: instructions.trim(),
@@ -102,8 +102,8 @@ export default function RecipeFormPage() {
 
     setSaving(true)
     try {
-      if (isEdit) await updateRecipe(Number(id), user.id, input)
-      else await createRecipe(user.id, input)
+      if (isEdit) await updateRecipe(id, input)
+      else await createRecipe(input)
       navigate('/recipes')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Saving failed.')
@@ -125,6 +125,11 @@ export default function RecipeFormPage() {
       <label className="field">
         Preparation time (minutes)
         <input type="number" value={prepMinutes} onChange={(e) => setPrepMinutes(e.target.value)} />
+      </label>
+
+      <label className="field">
+        Base servings
+        <input min="1" step="1" type="number" value={servings} onChange={(e) => setServings(e.target.value)} />
       </label>
 
       <fieldset className="field">

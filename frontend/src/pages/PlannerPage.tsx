@@ -1,178 +1,270 @@
-import { startOfWeek, formatWeekRange, weekDays, toIsoDate, addDays } from '../utils/week'
-import { Fragment, useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../auth/useAuth.ts';
-import { SLOTS, addMeal, listMealPlans, removeMeal, replaceMeal, type MealPlan, type MealSlot, type RecipeSummary } from '../api/mealPlans'
-import { listMyRecipes, type Recipe } from '../api/recipes';
+import { Fragment, useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import {
+  addDays,
+  formatWeekRange,
+  startOfWeek,
+  toIsoDate,
+  weekDays,
+} from '../utils/week'
+import { useAuth } from '../auth/useAuth'
+import { createMealPlan, deleteMealPlan, listMealPlans, updateMealPlanServings, type MealPlanEntry, type MealSlot } from '../api/mealPlans'
+import { listMyRecipes, type Recipe } from '../api/recipes'
 
-const SLOT_LABELS = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner' }
+const SLOTS: MealSlot[] = ['breakfast', 'lunch', 'dinner']
+const SLOT_LABELS: Record<MealSlot, string> = {
+  breakfast: 'Breakfast',
+  lunch: 'Lunch',
+  dinner: 'Dinner',
+}
+
+function cellKey(date: string, slot: MealSlot) {
+  return `${date}:${slot}`
+}
 
 export default function PlannerPage() {
-     const { user } = useAuth()
-     const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
-     const [meals, setMeals] = useState<MealPlan[]>([])
-     const [editing, setEditing] = useState<{ date: string; slot: MealSlot; mealId?: string } | null>(null)
-     const [recipes, setRecipes] = useState<Recipe[]>([])
-     const [selectedRecipeId, setSelectedRecipeId] = useState<string>('')
-     const [error, setError] = useState<string | null>(null)
-     const [saving, setSaving] = useState(false)
+  const { user } = useAuth()
+  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
+  const [entries, setEntries] = useState<MealPlanEntry[]>([])
+  const [recipes, setRecipes] = useState<Recipe[]>([])
+  const [selectedRecipe, setSelectedRecipe] = useState<Record<string, string>>({})
+  const [plannedServings, setPlannedServings] = useState<Record<string, string>>({})
+  const [loading, setLoading] = useState(true)
+  const [savingKey, setSavingKey] = useState('')
+  const [expandedEntryId, setExpandedEntryId] = useState('')
+  const [error, setError] = useState('')
+  const navigate = useNavigate()
+  const days = weekDays(weekStart)
+  const weekStartIso = toIsoDate(weekStart)
+  const weekEndIso = toIsoDate(addDays(weekStart, 6))
 
-     useEffect(() => {
-          const from = toIsoDate(weekStart)
-          const to = toIsoDate(addDays(weekStart, 6))
-          listMealPlans(from, to)
-               .then((data) => setMeals(data))
-               .catch(() => setError('Failed to load meal plans'))
-     }, [weekStart])
+  useEffect(() => {
+    if (!user) return
 
-     useEffect(() => {
-          if (!user) return
-          listMyRecipes(user.id)
-               .then((data) => setRecipes(data))
-               .catch(() => setError('Failed to load recipes'))
-     }, [user])
+    let cancelled = false
 
-     function findMeal(date: string, slot: MealSlot) {
-          return meals.find((m) => m.date === date && m.mealSlot === slot)
-     }
+    Promise.all([listMealPlans(weekStartIso, weekEndIso), listMyRecipes()])
+      .then(([weekEntries, userRecipes]) => {
+        if (cancelled) return
+        setEntries(weekEntries)
+        setRecipes(userRecipes)
+        setPlannedServings(Object.fromEntries(
+          weekEntries.map((entry) => [entry.id, String(entry.servings)]),
+        ))
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setEntries([])
+          setRecipes([])
+          setError(err instanceof Error ? err.message : 'Failed to load the weekly plan.')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
 
-     function startEditing(date: string, slot: MealSlot, meal?: MealPlan) {
-          setError(null)
-          if (meal) {
-               // Replace: remember which meal we change and preselect its current recipe
-               setEditing({ date, slot, mealId: meal._id })
-               setSelectedRecipeId(meal.recipe._id)
-          } else {
-               // Add: no meal yet, preselect the first recipe
-               setEditing({ date, slot })
-               setSelectedRecipeId(recipes[0] ? String(recipes[0].id) : '')
-          }
-     }
-     
-     async function handleSave() {
-          setError(null)
-          if (editing === null) return
-          const recipe = recipes.find((r) => String(r.id) === selectedRecipeId)
-          if (!recipe) return
-          const summary: RecipeSummary = { _id: String(recipe.id), name: recipe.name }
-          setSaving(true)
-          try {
-               if (editing.mealId) {
-                    const mealId = editing.mealId
-                    const updated = await replaceMeal(mealId, summary)
-                    setMeals((prev) => prev.map((m) => (m._id === mealId ? updated : m)))
-               } else {
-                    const newMeal = await addMeal(editing.date, editing.slot, summary)
-                    setMeals((prev) => [...prev, newMeal])
-               }
-               setEditing(null)
-          } catch (err) {
-               setError(err instanceof Error ? err.message : 'Failed to save meal')
-          } finally {
-               setSaving(false)
-          }
-     }
+    return () => {
+      cancelled = true
+    }
+  }, [user, weekStartIso, weekEndIso])
 
-     async function handleRemove(meal: MealPlan) {
-          if (!window.confirm(`Remove ${meal.recipe.name}?`)) return
-          setError(null)
-          try {
-               await removeMeal(meal._id)
-               setMeals((prev) => prev.filter((m) => m._id !== meal._id))
-          } catch (err) {
-               setError(err instanceof Error ? err.message : 'Failed to remove meal')
-          }
-     }
+  function handleGenerate() {
+    navigate(`/shopping-list?weekStart=${weekStartIso}`)
+  }
 
-     function handleCancel() {
-          setEditing(null)
-          setSelectedRecipeId('')
-     }
-     const days = weekDays(weekStart)
-     const navigate = useNavigate()
-     function handleGenerate() {
-          navigate(`/shopping-list?weekStart=${toIsoDate(weekStart)}`)
-     }
+  function shiftWeek(offset: number) {
+    setError('')
+    setLoading(true)
+    setWeekStart((previous) => addDays(previous, offset))
+  }
 
+  async function handleAddRecipe(date: string, slot: MealSlot) {
+    const key = cellKey(date, slot)
+    const recipeId = selectedRecipe[key]
+    const recipe = recipes.find((item) => item.id === recipeId)
+    if (!recipe) return
 
-     return (
-          <>
-               <div className="page-header">
-                    <div>
-                         <h1>Week plan</h1>
-                         <p className="muted">{formatWeekRange(weekStart)}</p>
-                    </div>
-                    <div className="actions">
-                         <button type="button" className="btn" onClick={() => setWeekStart((p) => addDays(p, -7))}>Previous</button>
-                         <button type="button" className="btn" onClick={() => setWeekStart((p) => addDays(p, 7))}>Next</button>
-                         <button type="button" className="btn btn-primary" onClick={handleGenerate}>Generate shopping list</button>
-                    </div>
-               </div>
-               {error && <p role="alert" className="error">{error}</p>}
+    setError('')
+    setSavingKey(key)
+    try {
+      const entry = await createMealPlan({
+        date,
+        mealSlot: slot,
+        recipe: recipe.id,
+        servings: recipe.servings,
+      })
+      setEntries((previous) => [...previous, entry])
+      setPlannedServings((previous) => ({ ...previous, [entry.id]: String(entry.servings) }))
+      setSelectedRecipe((previous) => ({ ...previous, [key]: '' }))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to add recipe to the plan.')
+    } finally {
+      setSavingKey('')
+    }
+  }
 
-               <div className="card planner-grid">
-                    <div />
+  async function handleSaveServings(entry: MealPlanEntry) {
+    const servings = Number(plannedServings[entry.id])
+    if (!Number.isInteger(servings) || servings < 1) {
+      setError('Planned servings must be a positive integer.')
+      return false
+    }
 
-                    {days.map((day) => (
-                         <div
-                              key={toIsoDate(day)}
-                              className="planner-day"
-                         >
-                              {day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}
+    setError('')
+    setSavingKey(entry.id)
+    try {
+      const updated = await updateMealPlanServings(entry.id, servings)
+      setEntries((previous) => previous.map((item) => item.id === updated.id ? updated : item))
+      return true
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update servings.')
+      return false
+    } finally {
+      setSavingKey('')
+    }
+  }
 
-                         </div>
+  async function handleRemove(entry: MealPlanEntry) {
+    setError('')
+    setSavingKey(entry.id)
+    try {
+      await deleteMealPlan(entry.id)
+      setEntries((previous) => previous.filter((item) => item.id !== entry.id))
+      setPlannedServings((previous) => {
+        const next = { ...previous }
+        delete next[entry.id]
+        return next
+      })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to remove recipe from the plan.')
+    } finally {
+      setSavingKey('')
+    }
+  }
+
+  return (
+    <>
+      <div className="page-header">
+        <div>
+          <h1>Week plan</h1>
+          <p className="muted">{formatWeekRange(weekStart)}</p>
+        </div>
+        <div className="actions">
+          <button type="button" className="btn" onClick={() => shiftWeek(-7)}>Previous</button>
+          <button type="button" className="btn" onClick={() => shiftWeek(7)}>Next</button>
+          <button type="button" className="btn btn-primary" onClick={handleGenerate}>Generate shopping list</button>
+        </div>
+      </div>
+
+      {error && <p role="alert" className="error">{error}</p>}
+      {recipes.length === 0 && !loading && (
+        <p className="muted">Create a recipe before adding meals to your plan. <Link to="/recipes/new">Create recipe</Link></p>
+      )}
+      {loading ? (
+        <p>Loading weekly plan...</p>
+      ) : (
+        <div className="card planner-grid">
+          <div />
+          {days.map((day) => (
+            <div key={toIsoDate(day)} className="planner-day">
+              {day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}
+            </div>
+          ))}
+
+          {SLOTS.map((slot) => (
+            <Fragment key={slot}>
+              <div className="planner-slot-label">{SLOT_LABELS[slot]}</div>
+              {days.map((day) => {
+                const date = toIsoDate(day)
+                const key = cellKey(date, slot)
+                const cellEntries = entries.filter((entry) => entry.date === date && entry.mealSlot === slot)
+
+                return (
+                  <div key={date} className="planner-cell">
+                    {cellEntries.map((entry) => (
+                      <div key={entry.id} className={`planner-entry${expandedEntryId === entry.id ? ' is-expanded' : ''}`}>
+                        <button
+                          type="button"
+                          className="planner-entry-toggle"
+                          aria-label={`Edit ${entry.recipe.name}, ${entry.servings} servings`}
+                          aria-expanded={expandedEntryId === entry.id}
+                          aria-controls={expandedEntryId === entry.id ? `planner-entry-details-${entry.id}` : undefined}
+                          title={entry.recipe.name}
+                          onClick={() => setExpandedEntryId((current) => current === entry.id ? '' : entry.id)}
+                        >
+                          <span>{entry.recipe.name}</span>
+                          <span aria-hidden="true"> ×{entry.servings}</span>
+                        </button>
+                        {expandedEntryId === entry.id && (
+                          <div id={`planner-entry-details-${entry.id}`} className="planner-entry-details">
+                            <label className="planner-servings">
+                              Servings
+                              <input
+                                type="number"
+                                min="1"
+                                step="1"
+                                value={plannedServings[entry.id] ?? String(entry.servings)}
+                                onChange={(event) => setPlannedServings((previous) => ({
+                                  ...previous,
+                                  [entry.id]: event.target.value,
+                                }))}
+                              />
+                            </label>
+                            <div className="planner-entry-actions">
+                              <button
+                                type="button"
+                                className="link-button"
+                                disabled={savingKey === entry.id}
+                                onClick={async () => {
+                                  if (await handleSaveServings(entry)) setExpandedEntryId('')
+                                }}
+                              >
+                                Save
+                              </button>
+                              <button
+                                type="button"
+                                className="link-button"
+                                disabled={savingKey === entry.id}
+                                onClick={() => handleRemove(entry)}
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     ))}
 
-                    {SLOTS.map((slot) => (
-                         <Fragment key={slot}>
-                              <div className="planner-slot-label">{SLOT_LABELS[slot]}</div>
-                              {days.map((day) => {
-                                   const dateKey = toIsoDate(day)
-                                   const meal = findMeal(dateKey, slot)
-                                   const isEditing = editing?.date === dateKey && editing?.slot === slot
-
-                                   if (isEditing) {
-                                        return (
-                                             <div key={dateKey} className="planner-cell planner-cell-filled">
-                                                  <select aria-label={`Recipe for ${slot} on ${dateKey}`} value={selectedRecipeId} onChange={(e) => setSelectedRecipeId(e.target.value)}>
-                                                       {
-                                                            recipes.map((r) => (
-                                                                 <option key={r.id} value={String(r.id)}>{r.name}</option>
-                                                            ))
-                                                       }
-                                                  </select>
-                                                  <div className="planner-cell-actions">
-                                                       <button type='button' disabled={saving} onClick={handleSave}>
-                                                            {saving ? 'Saving...' : 'Save'}
-                                                       </button>
-                                                       <button type='button' onClick={handleCancel}>Cancel</button>
-                                                  </div>
-                                             </div>
-                                        )
-                                   }
-
-                                   return meal ? (
-                                        <div key={dateKey} className="planner-cell planner-cell-filled">
-                                             <span>{meal.recipe.name}</span>
-                                             <div className="planner-cell-actions">
-                                                  <button type='button' onClick={() => startEditing(dateKey, slot, meal)}>Replace</button>
-                                                  <button type='button' onClick={() => handleRemove(meal)}>Remove</button>
-                                             </div>
-                                        </div>
-                                   ) : (
-                                        <button type='button'
-                                             key={dateKey}
-                                             className="planner-cell"
-                                             onClick={() => startEditing(dateKey, slot)}>
-                                             + Add
-                                        </button>
-                                   )
-                              })}
-                         </Fragment>
-                    ))}
-               </div>
-
-
-          </>
-     )
+                    <div className="planner-add">
+                      <select
+                        aria-label={`Recipe for ${slot} on ${date}`}
+                        value={selectedRecipe[key] ?? ''}
+                        onChange={(event) => setSelectedRecipe((previous) => ({
+                          ...previous,
+                          [key]: event.target.value,
+                        }))}
+                      >
+                        <option value="">Add recipe...</option>
+                        {recipes.map((recipe) => (
+                          <option key={recipe.id} value={recipe.id}>{recipe.name}</option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={!selectedRecipe[key] || savingKey === key}
+                        onClick={() => handleAddRecipe(date, slot)}
+                      >
+                        Add
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </Fragment>
+          ))}
+        </div>
+      )}
+    </>
+  )
 }

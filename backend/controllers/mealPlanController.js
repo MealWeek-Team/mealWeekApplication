@@ -15,6 +15,10 @@ function isValidDate(date) {
         parsedDate.toISOString().slice(0, 10) === date;
 }
 
+function isValidServings(servings) {
+    return Number.isInteger(servings) && servings > 0;
+}
+
 // GET /api/meal-plans
 async function getMealPlans(req, res) {
     try {
@@ -57,7 +61,7 @@ async function getMealPlans(req, res) {
         }
 
         const mealPlans = await MealPlan.find(filter)
-            .populate('recipe')
+            .populate('recipe', 'name servings')
             .sort({ date: 1, mealSlot: 1 });
 
         return res.status(200).json(mealPlans);
@@ -74,6 +78,7 @@ async function getMealPlans(req, res) {
 async function createMealPlan(req, res) {
     try {
         const { date, mealSlot, recipe } = req.body;
+        const requestedServings = req.body.servings;
 
         if (!isValidDate(date)) {
             return res.status(400).json({
@@ -93,6 +98,15 @@ async function createMealPlan(req, res) {
             });
         }
 
+        if (
+            requestedServings !== undefined &&
+            !isValidServings(requestedServings)
+        ) {
+            return res.status(400).json({
+                message: 'Servings must be a positive integer'
+            });
+        }
+
         const existingRecipe = await Recipe.findOne({
             _id: recipe,
             createdBy: req.userId
@@ -108,14 +122,16 @@ async function createMealPlan(req, res) {
             user: req.userId,
             date,
             mealSlot,
-            recipe
+            recipe,
+            servings: requestedServings ?? existingRecipe.servings
         });
+        await mealPlan.populate('recipe', 'name servings');
 
         return res.status(201).json(mealPlan);
     } catch (error) {
         if (error.code === 11000) {
             return res.status(409).json({
-                message: 'This meal slot already has a recipe'
+                message: 'This recipe is already in this meal slot'
             });
         }
 
@@ -138,6 +154,7 @@ async function updateMealPlan(req, res) {
     try {
         const { id } = req.params;
         const { recipe } = req.body;
+        const { servings } = req.body;
 
         if (!mongoose.isValidObjectId(id)) {
             return res.status(400).json({
@@ -145,36 +162,52 @@ async function updateMealPlan(req, res) {
             });
         }
 
-        if (!mongoose.isValidObjectId(recipe)) {
+        if (recipe !== undefined && !mongoose.isValidObjectId(recipe)) {
             return res.status(400).json({
                 message: 'Invalid recipe ID'
             });
         }
 
-        const existingRecipe = await Recipe.findOne({
-            _id: recipe,
-            createdBy: req.userId
-        });
-
-        if (!existingRecipe) {
-            return res.status(404).json({
-                message: 'Recipe not found'
+        if (servings !== undefined && !isValidServings(servings)) {
+            return res.status(400).json({
+                message: 'Servings must be a positive integer'
             });
         }
+
+        if (recipe === undefined && servings === undefined) {
+            return res.status(400).json({
+                message: 'Provide a recipe or servings to update'
+            });
+        }
+
+        if (recipe !== undefined) {
+            const existingRecipe = await Recipe.findOne({
+                _id: recipe,
+                createdBy: req.userId
+            });
+
+            if (!existingRecipe) {
+                return res.status(404).json({
+                    message: 'Recipe not found'
+                });
+            }
+        }
+
+        const updates = {};
+        if (recipe !== undefined) updates.recipe = recipe;
+        if (servings !== undefined) updates.servings = servings;
 
         const mealPlan = await MealPlan.findOneAndUpdate(
             {
                 _id: id,
                 user: req.userId
             },
-            {
-                $set: { recipe }
-            },
+            { $set: updates },
             {
                 new: true,
                 runValidators: true
             }
-        ).populate('recipe');
+        ).populate('recipe', 'name servings');
 
         if (!mealPlan) {
             return res.status(404).json({
@@ -184,6 +217,18 @@ async function updateMealPlan(req, res) {
 
         return res.status(200).json(mealPlan);
     } catch (error) {
+        if (error.code === 11000) {
+            return res.status(409).json({
+                message: 'This recipe is already in this meal slot'
+            });
+        }
+
+        if (error.name === 'ValidationError' || error.name === 'CastError') {
+            return res.status(400).json({
+                message: error.message
+            });
+        }
+
         console.error('Update meal plan error:', error);
 
         return res.status(500).json({
