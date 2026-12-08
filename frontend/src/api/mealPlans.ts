@@ -76,3 +76,16 @@ export async function deleteMealPlan(id: string): Promise<void> {
         { method: 'DELETE' },
     )
 }
+export async function replaceMealPlanRecipe(
+    id: string,
+    recipe: string
+): Promise<MealPlanEntry> {
+    const entry = await apiFetch<ApiMealPlanEntry>(
+        `/api/meal-plans/${encodeURIComponent(id)}`,
+        {
+            method: 'PUT',
+            body: JSON.stringify({ recipe }),
+        },
+    )
+    return fromApiMealPlan(entry)
+}
