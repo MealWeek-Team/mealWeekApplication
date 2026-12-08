@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AuthContext, type User } from './context';
 import { TOKEN_KEY } from '../api/clients';
-import { fetchMeApi, googleLoginApi } from '../api/auth';
+import { fetchMeApi, googleLoginApi, localLoginApi } from '../api/auth';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -24,8 +24,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(res.user);
   }
 
-  function devSignInAdmin() {
-    setUser({ id: '2', name: 'Tomas', email: 'tomas@dev.local', role: 'admin' });
+  async function loginWithPassword(email: string, password: string): Promise<User> {
+    const res = await localLoginApi(email, password);
+    localStorage.setItem(TOKEN_KEY, res.token);
+    setUser(res.user);
+    return res.user;
   }
 
   function signOut() {
@@ -34,7 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-      <AuthContext.Provider value={{ user, loading, loginWithGoogle, devSignInAdmin, signOut }}>
+      <AuthContext.Provider value={{ user, loading, loginWithGoogle, loginWithPassword, signOut }}>
         {children}
       </AuthContext.Provider>
   );
