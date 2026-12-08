@@ -52,7 +52,7 @@ function ingredientRow(name: string) {
     name,
   })
 
-  return within(heading.closest('li')!)
+  return within(heading.closest('tr')!)
 }
 
 beforeEach(() => {
@@ -183,7 +183,7 @@ describe('Ingredient administration', () => {
     expect(await screen.findByRole('status'))
       .toHaveTextContent('Ingredient removed successfully.')
 
-    await screen.findByText('Unit: g', { exact: true })
+    await screen.findByRole('row', { name: /Tomatoes/ })
 
     expect(screen.queryByRole('heading', {
       name: 'Tomato',

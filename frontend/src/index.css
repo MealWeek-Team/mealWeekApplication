@@ -758,3 +758,261 @@ h1 { font-size: 24px; margin: 0 0 16px; }
     gap: 10px;
   }
 }
+/* ========================================
+   Admin ingredient catalog design
+   ======================================== */
+
+.page:has(.admin-page) {
+  max-width: 1380px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 48px auto;
+  padding: 0 32px;
+}
+
+.admin-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.admin-header h1 {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  margin: 0 0 8px;
+}
+
+.admin-header p {
+  margin: 0;
+  font-size: 15px;
+}
+
+.admin-header .btn {
+  padding: 12px 18px;
+}
+
+.admin-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(250px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.admin-catalog {
+  padding: 0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.admin-catalog-header {
+  padding: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-catalog-header h2 {
+  font-size: 17px;
+  margin: 0;
+}
+
+.admin-catalog-header input {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.admin-table-wrapper {
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.admin-table th {
+  padding: 14px 16px;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 13px;
+  background: #fafbf9;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+
+.admin-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #eceeea;
+}
+
+.admin-table tbody tr:hover {
+  background: #fafcf9;
+}
+
+.admin-ingredient-name {
+  font-weight: 500;
+}
+
+.admin-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.admin-row-actions .btn {
+  font-size: 12px;
+  padding: 7px 10px;
+  white-space: nowrap;
+}
+
+.admin-row-actions .btn:hover:not(:disabled) {
+  background: #edf4ee;
+  border-color: #b9cbbf;
+}
+
+.admin-row-actions .btn-danger {
+  color: #a34b42;
+  border-color: #dec9c5;
+}
+
+.admin-row-actions .btn-danger:hover:not(:disabled) {
+  background: #fff0ed;
+  border-color: #b85b50;
+}
+
+.admin-note {
+  padding: 18px 20px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.admin-sidebar {
+  display: grid;
+  gap: 18px;
+}
+
+.admin-sidebar .card {
+  padding: 20px;
+  border-radius: 12px;
+}
+
+.admin-sidebar h2 {
+  font-size: 17px;
+  margin: 0 0 16px;
+}
+
+.admin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.admin-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.admin-form input,
+.admin-form select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+  font-size: 14px;
+}
+
+.admin-form input:focus,
+.admin-form select:focus,
+.admin-catalog-header input:focus {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+
+.admin-form .btn {
+  align-self: flex-start;
+  padding: 10px 16px;
+}
+
+.admin-description {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.admin-empty {
+  padding: 20px;
+}
+
+.admin-message {
+  background: #fff0ed;
+  padding: 12px 16px;
+  border-radius: 8px;
+}
+
+.admin-success {
+  color: var(--green);
+  background: #e6f2ea;
+  padding: 12px 16px;
+  border-radius: 8px;
+}
+
+@media (max-width: 1000px) {
+  .admin-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-sidebar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .page:has(.admin-page) {
+    padding: 0 16px;
+    margin: 24px auto;
+  }
+
+  .admin-header {
+    flex-wrap: wrap;
+  }
+
+  .admin-header h1 {
+    font-size: 28px;
+  }
+
+  .admin-sidebar {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-table th,
+  .admin-table td {
+    padding: 10px;
+  }
+}
+.admin-ingredient-name h2 {
+  font-size: 14px;
+  font-weight: 500;
+  margin: 0;
+}

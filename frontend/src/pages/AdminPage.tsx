@@ -183,215 +183,263 @@ export default function AdminPage() {
       )
   )
 
-  if (loading) return <div>Loading ingredients...</div>
+    if (loading) return <div>Loading ingredients...</div>
 
   return (
-    <>
-      <div className="page-header">
-        <h1>Ingredient catalog</h1>
-      </div>
+    <div className="admin-page">
+      <header className="admin-header">
+        <div>
+          <h1>Ingredient catalog</h1>
+          <p className="muted">Administrator view</p>
+        </div>
+
+        <button
+          className="btn btn-primary"
+          type="button"
+          onClick={() => {
+            document.getElementById('ingredient-name')?.focus()
+          }}
+          disabled={busy}
+        >
+          + Add ingredient
+        </button>
+      </header>
 
       {error && (
-        <p role="alert" className="error">{error}</p>
+        <p role="alert" className="error admin-message">
+          {error}
+        </p>
       )}
 
       {success && (
-        <p role="status" style={{ color: 'green' }}>
+        <p role="status" className="admin-success">
           {success}
         </p>
       )}
 
-      <section
-        className="card"
-        style={{ marginBottom: '20px' }}
-      >
-        <h2>Add ingredient</h2>
+      <div className="admin-layout">
+        <section className="card admin-catalog">
+          <div className="admin-catalog-header">
+            <h2>All ingredients</h2>
 
-        <form
-          onSubmit={(event) => {
-            event.preventDefault()
-            void handleAdd()
-          }}
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '12px'
-          }}
-        >
-          <label>
-            Ingredient name
             <input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="e.g. Tomato"
-              required
-              disabled={busy}
+              type="search"
+              aria-label="Search ingredients"
+              placeholder="Search ingredients..."
+              value={search}
+              onChange={(event) =>
+                setSearch(event.target.value)
+              }
             />
-          </label>
+          </div>
 
-          <label>
-            Unit
-            <input
-              value={unit}
-              onChange={(event) => setUnit(event.target.value)}
-              placeholder="e.g. g, ml, pcs"
-              required
-              disabled={busy}
-            />
-          </label>
+          {filteredIngredients.length === 0 ? (
+            <p className="muted admin-empty">
+              No ingredients found.
+            </p>
+          ) : (
+            <div className="admin-table-wrapper">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Ingredient</th>
+                    <th>Category</th>
+                    <th>Standard unit</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
 
-          <label>
-            Category (optional)
-            <input
-              value={category}
-              onChange={(event) => setCategory(event.target.value)}
-              placeholder="e.g. Vegetables"
-              disabled={busy}
-            />
-          </label>
+                <tbody>
+                  {filteredIngredients.map((ingredient) => (
+                    <tr key={ingredient.id}>
+                      <td className="admin-ingredient-name">
+                        <h2>{ingredient.name}</h2>
+                      </td>
 
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={busy}
-          >
-            Add ingredient
-          </button>
-        </form>
-      </section>
+                      <td>{ingredient.category || '—'}</td>
 
-      <section
-        className="card"
-        style={{ marginBottom: '20px' }}
-      >
-        <h2>Merge ingredients</h2>
+                      <td>{ingredient.unit}</td>
 
-        <p className="muted">
-          Merge duplicate ingredients while preserving
-          their recipe references. Both ingredients
-          must have the same unit.
-        </p>
+                      <td>
+                        <div className="admin-row-actions">
+                          <button
+                            type="button"
+                            className="btn"
+                            disabled={busy}
+                            onClick={() =>
+                              handleRename(ingredient)
+                            }
+                          >
+                            Rename
+                          </button>
 
-        <div style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '12px'
-        }}>
-          <label>
-            Ingredient to merge
-            <select
-              value={mergeSource}
-              disabled={busy}
-              onChange={(event) => {
-                setMergeSource(event.target.value)
-                setMergeTarget('')
+                          <button
+                            type="button"
+                            className="btn"
+                            disabled={busy}
+                            onClick={() => {
+                              setMergeSource(ingredient.id)
+                              setMergeTarget('')
+                              document
+                                .getElementById('merge-source')
+                                ?.focus()
+                            }}
+                          >
+                            Merge
+                          </button>
+
+                          <button
+                            type="button"
+                            className="btn btn-danger"
+                            disabled={busy}
+                            onClick={() =>
+                              handleDelete(ingredient)
+                            }
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <div className="admin-note">
+            Ingredients used in recipes cannot be removed.
+            Rename or merge them instead. Merge works only
+            between ingredients with the same standard unit
+            and updates every recipe that uses them.
+          </div>
+        </section>
+
+        <aside className="admin-sidebar">
+          <section className="card">
+            <h2>Add ingredient</h2>
+
+            <form
+              className="admin-form"
+              onSubmit={(event) => {
+                event.preventDefault()
+                void handleAdd()
               }}
             >
-              <option value="">Select ingredient</option>
-
-              {ingredients.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name} ({item.unit})
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label>
-            Ingredient to keep
-            <select
-              value={mergeTarget}
-              disabled={busy || !mergeSource}
-              onChange={(event) =>
-                setMergeTarget(event.target.value)
-              }
-            >
-              <option value="">Select target</option>
-
-              {mergeTargets.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name} ({item.unit})
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={busy || !mergeSource || !mergeTarget}
-            onClick={handleMerge}
-          >
-            Merge ingredients
-          </button>
-        </div>
-      </section>
-
-      <h2>All ingredients</h2>
-
-      <p className="muted">
-        Ingredients used in recipes cannot be removed.
-        Rename or merge them instead.
-      </p>
-
-      <input
-        type="search"
-        aria-label="Search ingredients"
-        placeholder="Search ingredients..."
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-        style={{
-          width: '100%',
-          padding: '12px',
-          marginBottom: '16px',
-          border: '1px solid #ccc',
-          borderRadius: '8px',
-          boxSizing: 'border-box'
-        }}
-      />
-
-      {filteredIngredients.length === 0 ? (
-        <p className="muted">No ingredients found.</p>
-      ) : (
-        <ul className="recipe-list">
-          {filteredIngredients.map((ingredient) => (
-            <li
-              key={ingredient.id}
-              className="card recipe-card"
-            >
-              <div>
-                <h2>{ingredient.name}</h2>
-
-                <p className="muted">
-                  Unit: {ingredient.unit}
-                  {ingredient.category &&
-                    ` · ${ingredient.category}`}
-                </p>
-              </div>
-
-              <div className="actions">
-                <button
-                  type="button"
-                  className="btn"
+              <label>
+                Ingredient name
+                <input
+                  id="ingredient-name"
+                  value={name}
+                  onChange={(event) =>
+                    setName(event.target.value)
+                  }
+                  placeholder="e.g. Tomato"
+                  required
                   disabled={busy}
-                  onClick={() => handleRename(ingredient)}
-                >
-                  Rename
-                </button>
+                />
+              </label>
 
-                <button
-                  type="button"
-                  className="btn btn-danger"
+              <label>
+                Unit
+                <input
+                  value={unit}
+                  onChange={(event) =>
+                    setUnit(event.target.value)
+                  }
+                  placeholder="e.g. g, ml, pcs"
+                  required
                   disabled={busy}
-                  onClick={() => handleDelete(ingredient)}
+                />
+              </label>
+
+              <label>
+                Category (optional)
+                <input
+                  value={category}
+                  onChange={(event) =>
+                    setCategory(event.target.value)
+                  }
+                  placeholder="e.g. Vegetables"
+                  disabled={busy}
+                />
+              </label>
+
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={busy}
+              >
+                Add ingredient
+              </button>
+            </form>
+          </section>
+
+          <section className="card">
+            <h2>Merge ingredients</h2>
+
+            <p className="muted admin-description">
+              Combine duplicate ingredients while
+              preserving their recipe references.
+            </p>
+
+            <div className="admin-form">
+              <label>
+                Ingredient to merge
+                <select
+                  id="merge-source"
+                  value={mergeSource}
+                  disabled={busy}
+                  onChange={(event) => {
+                    setMergeSource(event.target.value)
+                    setMergeTarget('')
+                  }}
                 >
-                  Remove
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
+                  <option value="">
+                    Select ingredient
+                  </option>
+
+                  {ingredients.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name} ({item.unit})
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label>
+                Ingredient to keep
+                <select
+                  value={mergeTarget}
+                  disabled={busy || !mergeSource}
+                  onChange={(event) =>
+                    setMergeTarget(event.target.value)
+                  }
+                >
+                  <option value="">Select target</option>
+
+                  {mergeTargets.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name} ({item.unit})
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={
+                  busy || !mergeSource || !mergeTarget
+                }
+                onClick={handleMerge}
+              >
+                Merge ingredients
+              </button>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </div>
   )
 }

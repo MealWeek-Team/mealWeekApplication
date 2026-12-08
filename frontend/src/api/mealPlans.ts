@@ -40,9 +40,21 @@ function fromApiMealPlan(entry: ApiMealPlanEntry): MealPlanEntry {
     }
 }
 
-export async function listMealPlans(from: string, to: string): Promise<MealPlanEntry[]> {
-    const params = new URLSearchParams({ from, to })
-    const entries = await apiFetch<ApiMealPlanEntry[]>(`/api/meal-plans?${params}`)
+export async function listMealPlans(
+    from?: string,
+    to?: string
+): Promise<MealPlanEntry[]> {
+    const params = new URLSearchParams()
+
+    if (from) params.set('from', from)
+    if (to) params.set('to', to)
+
+    const query = params.toString()
+
+    const entries = await apiFetch<ApiMealPlanEntry[]>(
+        `/api/meal-plans${query ? `?${query}` : ''}`
+    )
+
     return entries.map(fromApiMealPlan)
 }
 
@@ -52,30 +64,39 @@ export async function createMealPlan(input: {
     recipe: string
     servings: number
 }): Promise<MealPlanEntry> {
-    const entry = await apiFetch<ApiMealPlanEntry>('/api/meal-plans', {
-        method: 'POST',
-        body: JSON.stringify(input),
-    })
+    const entry = await apiFetch<ApiMealPlanEntry>(
+        '/api/meal-plans',
+        {
+            method: 'POST',
+            body: JSON.stringify(input),
+        }
+    )
+
     return fromApiMealPlan(entry)
 }
 
-export async function updateMealPlanServings(id: string, servings: number): Promise<MealPlanEntry> {
+export async function updateMealPlanServings(
+    id: string,
+    servings: number
+): Promise<MealPlanEntry> {
     const entry = await apiFetch<ApiMealPlanEntry>(
         `/api/meal-plans/${encodeURIComponent(id)}`,
         {
             method: 'PUT',
             body: JSON.stringify({ servings }),
-        },
+        }
     )
+
     return fromApiMealPlan(entry)
 }
 
 export async function deleteMealPlan(id: string): Promise<void> {
     await apiFetch<{ message: string }>(
         `/api/meal-plans/${encodeURIComponent(id)}`,
-        { method: 'DELETE' },
+        { method: 'DELETE' }
     )
 }
+
 export async function replaceMealPlanRecipe(
     id: string,
     recipe: string
@@ -85,7 +106,8 @@ export async function replaceMealPlanRecipe(
         {
             method: 'PUT',
             body: JSON.stringify({ recipe }),
-        },
+        }
     )
+
     return fromApiMealPlan(entry)
 }
