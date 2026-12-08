@@ -68,9 +68,9 @@ export default function AdminPage() {
   }
 
   async function handleAdd() {
-    if (!name.trim() || !unit.trim()) {
+    if (!name.trim() || !unit.trim() || !category.trim()) {
       setSuccess('')
-      setError('Ingredient name and unit are required.')
+      setError('Ingredient name, unit, and category are required.')
       return
     }
 
@@ -78,7 +78,7 @@ export default function AdminPage() {
       () => createIngredient({
         name: name.trim(),
         unit: unit.trim(),
-        category: category.trim() || undefined
+        category: category.trim()
       }),
       'Ingredient added successfully.'
     )
@@ -234,18 +234,19 @@ export default function AdminPage() {
             <input
               value={unit}
               onChange={(event) => setUnit(event.target.value)}
-              placeholder="e.g. g, ml, pcs"
+              placeholder="e.g. g, ml, piece"
               required
               disabled={busy}
             />
           </label>
 
           <label>
-            Category (optional)
+            Category
             <input
               value={category}
               onChange={(event) => setCategory(event.target.value)}
               placeholder="e.g. Vegetables"
+              required
               disabled={busy}
             />
           </label>

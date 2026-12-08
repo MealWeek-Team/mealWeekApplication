@@ -1,6 +1,7 @@
 ﻿const mongoose = require('mongoose');
 const Ingredient = require('../models/Ingredient');
 const Recipe = require('../models/Recipe');
+const { mergeRecipeIngredientReferences } = require('../utils/ingredientMerge');
 
 // GET /api/ingredients
 async function getIngredients(req, res) {
@@ -187,35 +188,11 @@ async function mergeIngredient(req, res) {
             }).session(session);
 
             for (const recipe of recipes) {
-                const matchingEntries = recipe.ingredients.filter(
-                    item =>
-                        item.ingredient.equals(source._id) ||
-                        item.ingredient.equals(target._id)
+                recipe.ingredients = mergeRecipeIngredientReferences(
+                    recipe.ingredients,
+                    source._id,
+                    target._id
                 );
-
-                const combinedQuantity = matchingEntries.reduce(
-                    (total, item) => total + item.quantity,
-                    0
-                );
-
-                const firstIndex = recipe.ingredients.findIndex(
-                    item =>
-                        item.ingredient.equals(source._id) ||
-                        item.ingredient.equals(target._id)
-                );
-
-                const updatedIngredients = recipe.ingredients.filter(
-                    item =>
-                        !item.ingredient.equals(source._id) &&
-                        !item.ingredient.equals(target._id)
-                );
-
-                updatedIngredients.splice(firstIndex, 0, {
-                    ingredient: target._id,
-                    quantity: combinedQuantity
-                });
-
-                recipe.ingredients = updatedIngredients;
 
                 await recipe.save({ session });
             }
