@@ -187,3 +187,367 @@ h1 { font-size: 24px; margin: 0 0 16px; }
   padding: 5px 8px;
   font-size: 0.8rem;
 }
+
+/* ========================================
+   Planner design improvements
+   ======================================== */
+
+.page-wide {
+  width: 100%;
+  max-width: 1440px;
+  margin: 48px auto;
+  padding: 0 32px;
+  box-sizing: border-box;
+}
+
+.page-wide h1 {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  margin-bottom: 8px;
+}
+
+.page-wide .page-header {
+  margin-bottom: 28px;
+  gap: 20px;
+}
+
+.page-wide .page-header .btn {
+  padding: 14px 20px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.page-wide .card {
+  padding: 28px;
+  border-radius: 16px;
+}
+
+.planner-grid {
+  grid-template-columns: 110px repeat(7, minmax(0, 1fr));
+  gap: 10px;
+  align-items: stretch;
+}
+
+.planner-day {
+  font-size: 15px;
+  font-weight: 600;
+  padding: 0 0 8px;
+}
+
+.planner-slot-label {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.planner-cell {
+  min-height: 94px;
+  padding: 8px;
+  gap: 8px;
+  border: 1px dashed #d5dad5;
+  border-radius: 12px;
+  box-sizing: border-box;
+}
+
+.planner-entry {
+  background: #e1eee4;
+  border: 1px solid #cfdfd2;
+  border-radius: 12px;
+  padding: 12px;
+  gap: 8px;
+  flex: 1;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.planner-entry:hover {
+  background: #dcebe0;
+  border-color: #9ab8a3;
+}
+
+.planner-entry.is-expanded {
+  border-color: #2e6948;
+  box-shadow: inset 0 0 0 1px #2e6948;
+}
+
+.planner-entry-toggle {
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.planner-serving-count {
+  font-size: 14px;
+  color: #52665a;
+}
+
+.planner-entry-details {
+  gap: 10px;
+}
+
+.planner-entry .planner-servings {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.serving-button {
+  flex-shrink: 0;
+  width: 28px;
+  height: 34px;
+  border-radius: 7px;
+  font-size: 18px;
+  color: #2e6948;
+  background: #ffffff;
+}
+
+.serving-button:disabled {
+  opacity: 0.4;
+}
+
+.planner-entry-actions {
+  gap: 8px;
+}
+
+.planner-entry-actions .link-button {
+  padding: 8px 12px;
+  border: 1px solid #dec9c5;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #a34b42;
+  font-size: 13px;
+}
+
+.planner-add {
+  gap: 8px;
+}
+
+.planner-add select {
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+.planner-add .btn {
+  min-height: 36px;
+  border-radius: 8px;
+}
+
+/* Clean + Add button for the next JSX update */
+
+.planner-add-trigger {
+  width: 100%;
+  flex: 1;
+  min-height: 44px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.planner-add-trigger:hover {
+  background: #edf4ee;
+  color: var(--green);
+}
+
+/* Responsive planner */
+
+@media (max-width: 1100px) {
+  .planner-grid {
+    grid-template-columns: 90px repeat(7, minmax(135px, 1fr));
+    overflow-x: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .page-wide {
+    margin: 24px auto;
+    padding: 0 12px;
+  }
+
+  .page-wide h1 {
+    font-size: 28px;
+  }
+
+  .page-wide .card {
+    padding: 12px;
+  }
+
+  .page-wide .page-header .btn {
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+}
+/* Final planner design */
+
+.planner-cell {
+  min-height: 94px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.planner-entry {
+  margin: 0;
+  padding: 12px;
+  border-radius: 11px;
+  box-sizing: border-box;
+}
+
+.planner-cell:has(.planner-entry) {
+  border-color: transparent;
+}
+
+.planner-entry-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.planner-entry-toggle span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.planner-entry-toggle span:last-child {
+  flex-shrink: 0;
+  color: #52665a;
+}
+
+.planner-entry.is-expanded {
+  background: #e1eee4;
+  border: 1px solid #2e6948;
+  box-shadow: inset 0 0 0 1px #2e6948;
+}
+
+.planner-entry.is-expanded
+.planner-entry-toggle span:last-child {
+  visibility: hidden;
+}
+
+.planner-add-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  width: 100%;
+  min-height: 92px;
+  padding: 12px;
+  border: none;
+  border-radius: 11px;
+  background: transparent;
+  color: #6b746e;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.planner-add-trigger:hover:not(:disabled) {
+  background: #edf4ee;
+  color: #2e6948;
+}
+
+.planner-add-trigger.has-meals {
+  min-height: 32px;
+  flex: 0 0 auto;
+  font-size: 13px;
+  padding: 5px;
+}
+
+.planner-add-trigger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.planner-add {
+  padding: 8px;
+}
+
+.planner-entry .planner-servings {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.serving-button {
+  width: 28px;
+  height: 34px;
+  background: #ffffff;
+  color: #2e6948;
+  border: 1px solid #b9cbbf;
+  border-radius: 8px;
+  font-size: 17px;
+}
+
+.planner-entry-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.planner-entry-actions .link-button {
+  background: #ffffff;
+  border: 1px solid #dec9c5;
+  border-radius: 8px;
+  color: #a34b42;
+  padding: 8px 11px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.planner-entry-actions .link-button:hover:not(:disabled) {
+  background: #fff0ed;
+  border-color: #b85b50;
+}
+
+.planner-entry-actions .link-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* Replace meal button */
+
+.planner-entry-actions .planner-replace {
+  background: #fff;
+  color: var(--text);
+  border: 1px solid #b9cbbf;
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-size: 14px;
+}
+
+.planner-replace:hover:not(:disabled) {
+  background: #edf4ee;
+}
+
+.planner-replace-form {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.planner-replace-form select {
+  width: 100%;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+}

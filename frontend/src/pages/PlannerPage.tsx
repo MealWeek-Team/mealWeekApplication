@@ -1,4 +1,3 @@
-
 import { Fragment, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
@@ -14,6 +13,7 @@ import {
   deleteMealPlan,
   listMealPlans,
   updateMealPlanServings,
+  replaceMealPlanRecipe,
   type MealPlanEntry,
   type MealSlot,
 } from '../api/mealPlans'
@@ -44,6 +44,9 @@ export default function PlannerPage() {
   const [loading, setLoading] = useState(true)
   const [savingKey, setSavingKey] = useState('')
   const [expandedEntryId, setExpandedEntryId] = useState('')
+  const [addingCell, setAddingCell] = useState('')
+  const [replacingId, setReplacingId] = useState('')
+  const [replacementRecipe, setReplacementRecipe] = useState('')
   const [error, setError] = useState('')
 
   const navigate = useNavigate()
@@ -95,6 +98,9 @@ export default function PlannerPage() {
     setError('')
     setLoading(true)
     setExpandedEntryId('')
+    setReplacingId('')
+    setReplacementRecipe('')
+    setAddingCell('')
     setWeekStart((previous) => addDays(previous, offset))
   }
 
@@ -119,6 +125,7 @@ export default function PlannerPage() {
       })
 
       setEntries((previous) => [...previous, entry])
+      setAddingCell('')
 
       setSelectedRecipe((previous) => ({
         ...previous,
@@ -172,6 +179,22 @@ export default function PlannerPage() {
     }
   }
 
+  async function handleReplace(entry: MealPlanEntry) {
+    if (savingKey || !replacementRecipe || replacementRecipe === entry.recipe.id) return
+    setError('')
+    setSavingKey(entry.id)
+    try {
+      const updated = await replaceMealPlanRecipe(entry.id, replacementRecipe)
+      setEntries((previous) => previous.map((item) => item.id === updated.id ? updated : item))
+      setReplacingId('')
+      setReplacementRecipe('')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to replace recipe.')
+    } finally {
+      setSavingKey('')
+    }
+  }
+
   async function handleRemove(entry: MealPlanEntry) {
     if (savingKey) return
 
@@ -201,7 +224,7 @@ export default function PlannerPage() {
 
   return (
     <>
-      <div className="page-header">
+      <div className="page-header planner-header">
         <div>
           <h1>Week plan</h1>
           <p className="muted">
@@ -311,13 +334,15 @@ export default function PlannerPage() {
                                 : undefined
                             }
                             title={entry.recipe.name}
-                            onClick={() =>
+                            onClick={() => {
+                              setReplacingId('')
+                              setReplacementRecipe('')
                               setExpandedEntryId((current) =>
                                 current === entry.id
                                   ? ''
                                   : entry.id
                               )
-                            }
+                            }}
                           >
                             <span>{entry.recipe.name}</span>
                             <span aria-hidden="true"> ⋯</span>
@@ -380,9 +405,31 @@ export default function PlannerPage() {
                               )}
 
                               <div className="planner-entry-actions">
+                                {replacingId === entry.id ? (
+                                  <div className="planner-replace-form">
+                                    <select aria-label={`Replacement for ${entry.recipe.name}`}
+                                      value={replacementRecipe}
+                                      disabled={Boolean(savingKey)}
+                                      onChange={(event) => setReplacementRecipe(event.target.value)}>
+                                      <option value="">Select recipe...</option>
+                                      {recipes.filter((recipe) => !cellEntries.some((item) => item.recipe.id === recipe.id)).map((recipe) => (
+                                        <option key={recipe.id} value={recipe.id}>{recipe.name}</option>
+                                      ))}
+                                    </select>
+                                    <button type="button" className="btn btn-primary"
+                                      disabled={!replacementRecipe || Boolean(savingKey)}
+                                      onClick={() => handleReplace(entry)}>Confirm</button>
+                                    <button type="button" className="btn" disabled={Boolean(savingKey)}
+                                      onClick={() => { setReplacingId(''); setReplacementRecipe('') }}>Cancel</button>
+                                  </div>
+                                ) : (
+                                  <button type="button" className="btn planner-replace"
+                                    disabled={Boolean(savingKey) || !recipes.some((recipe) => !cellEntries.some((item) => item.recipe.id === recipe.id))}
+                                    onClick={() => { setReplacingId(entry.id); setReplacementRecipe('') }}>Replace</button>
+                                )}
                                 <button
                                   type="button"
-                                  className="link-button"
+                                  className="link-button planner-remove"
                                   disabled={Boolean(savingKey)}
                                   onClick={() => handleRemove(entry)}
                                 >
@@ -394,44 +441,59 @@ export default function PlannerPage() {
                         </div>
                       ))}
 
-                      <div className="planner-add">
-                        <select
-                          aria-label={`Recipe for ${slot} on ${date}`}
-                          value={selectedRecipe[key] ?? ''}
-                          disabled={Boolean(savingKey)}
-                          onChange={(event) =>
-                            setSelectedRecipe((previous) => ({
-                              ...previous,
-                              [key]: event.target.value,
-                            }))
-                          }
-                        >
-                          <option value="">Add recipe...</option>
-
-                          {recipes.map((recipe) => (
-                            <option
-                              key={recipe.id}
-                              value={recipe.id}
-                            >
-                              {recipe.name}
-                            </option>
-                          ))}
-                        </select>
-
-                        <button
-                          type="button"
-                          className="btn"
-                          disabled={
-                            !selectedRecipe[key] ||
-                            Boolean(savingKey)
-                          }
-                          onClick={() =>
-                            handleAddRecipe(date, slot)
-                          }
-                        >
-                          Add
+                      {addingCell === key ? (
+                        <div className="planner-add">
+                          <select
+                            aria-label={`Recipe for ${slot} on ${date}`}
+                            value={selectedRecipe[key] ?? ''}
+                            disabled={Boolean(savingKey)}
+                            onChange={(event) =>
+                              setSelectedRecipe((previous) => ({
+                                ...previous,
+                                [key]: event.target.value,
+                              }))
+                            }
+                          >
+                            <option value="">Add recipe...</option>
+  
+                            {recipes.map((recipe) => (
+                              <option
+                                key={recipe.id}
+                                value={recipe.id}
+                              >
+                                {recipe.name}
+                              </option>
+                            ))}
+                          </select>
+  
+                          <button
+                            type="button"
+                            className="btn btn-primary"
+                            disabled={
+                              !selectedRecipe[key] ||
+                              Boolean(savingKey)
+                            }
+                            onClick={() =>
+                              handleAddRecipe(date, slot)
+                            }
+                          >
+                            Add
+                          </button>
+                          <button type="button" className="btn"
+                            disabled={Boolean(savingKey)}
+                            onClick={() => setAddingCell('')}>
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button type="button"
+                          className={`planner-add-trigger${cellEntries.length ? ' has-meals' : ''}`}
+                          aria-label={`Add recipe for ${slot} on ${date}`}
+                          disabled={Boolean(savingKey) || recipes.length === 0}
+                          onClick={() => setAddingCell(key)}>
+                          + Add
                         </button>
-                      </div>
+                      )}
                     </div>
                   )
                 })}
@@ -440,7 +502,7 @@ export default function PlannerPage() {
           </div>
 
           <p className="muted">
-            Click a planned meal to change its servings or remove it.
+            Click a planned meal to change its servings, replace it or remove it.
           </p>
         </>
       )}
