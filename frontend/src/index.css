@@ -120,3 +120,70 @@ h1 { font-size: 24px; margin: 0 0 16px; }
   .ingredient-row select { flex: 1; min-width: 0; }
   .ingredient-row input { width: 72px; }
 }
+
+/* Meal planner servings controls */
+
+.planner-entry {
+  background: #e1eee4;
+  border: 1px solid #d2e2d6;
+  border-radius: 8px;
+  padding: 8px;
+  gap: 6px;
+}
+
+.planner-entry.is-expanded {
+  border-color: var(--green);
+}
+
+.planner-serving-count {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.planner-entry .planner-servings {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.serving-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 28px;
+  padding: 0;
+  background: #fff;
+  color: var(--green);
+  border: 1px solid #c9d8ce;
+  border-radius: 6px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.serving-button:hover:not(:disabled) {
+  background: #d0e5d6;
+  border-color: var(--green);
+}
+
+.serving-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.serving-button:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.planner-entry-actions .link-button {
+  background: #fff;
+  border: 1px solid #d8ded9;
+  border-radius: 6px;
+  color: #98534b;
+  padding: 5px 8px;
+  font-size: 0.8rem;
+}
