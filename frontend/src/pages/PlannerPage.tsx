@@ -1,3 +1,4 @@
+import CopyPlanModal from '../components/CopyPlanModal'
 import { Fragment, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
@@ -48,6 +49,8 @@ export default function PlannerPage() {
   const [replacingId, setReplacingId] = useState('')
   const [replacementRecipe, setReplacementRecipe] = useState('')
   const [error, setError] = useState('')
+
+  const [copyOpen, setCopyOpen] = useState(false)
 
   const navigate = useNavigate()
   const days = weekDays(weekStart)
@@ -224,6 +227,17 @@ export default function PlannerPage() {
 
   return (
     <>
+      {copyOpen && (
+        <CopyPlanModal
+          weekStart={weekStart}
+          entries={entries}
+          onClose={() => setCopyOpen(false)}
+          onCopied={(created) =>
+            setEntries((previous) => [...previous, ...created])
+          }
+        />
+      )}
+
       <div className="page-header planner-header">
         <div>
           <h1>Week plan</h1>
@@ -249,6 +263,15 @@ export default function PlannerPage() {
             onClick={() => shiftWeek(7)}
           >
             Next
+          </button>
+
+          <button
+            type="button"
+            className="btn copy-plan-button"
+            disabled={Boolean(savingKey) || loading}
+            onClick={() => setCopyOpen(true)}
+          >
+            ⧉ Copy previous plan
           </button>
 
           <button
