@@ -1,3 +1,6 @@
+import { ApiError } from '../api/clients'
+import { listMealPlans } from '../api/mealPlans'
+import { startOfWeek, fromIsoDate, toIsoDate, formatWeekRange } from '../utils/week'
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -7,6 +10,10 @@ import { getIngredientCatalog, type Ingredient } from '../api/ingredients'
 
 export default function RecipesPage() {
   const { user } = useAuth()
+  const [blockedRecipe, setBlockedRecipe] = useState<Recipe | null>(null)
+  const [affectedWeeks, setAffectedWeeks] = useState<string[]>([])
+  const [checkingWeeks, setCheckingWeeks] = useState(false)
+  const [weeksError, setWeeksError] = useState(false)
   const [recipes, setRecipes] = useState<Recipe[]>([])
   const [ingredients, setIngredients] = useState<Ingredient[]>([])
   const [search, setSearch] = useState('')
@@ -81,6 +88,31 @@ export default function RecipesPage() {
       await deleteRecipe(recipe.id)
       setRecipes((previous) => previous.filter((item) => item.id !== recipe.id))
     } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        setBlockedRecipe(recipe)
+        setAffectedWeeks([])
+        setWeeksError(false)
+        setCheckingWeeks(true)
+
+        try {
+          const plans = await listMealPlans()
+
+          const weeks = plans
+            .filter((entry) => entry.recipe.id === recipe.id)
+            .map((entry) =>
+              toIsoDate(startOfWeek(fromIsoDate(entry.date)))
+            )
+
+          setAffectedWeeks([...new Set(weeks)].sort())
+        } catch {
+          setWeeksError(true)
+        } finally {
+          setCheckingWeeks(false)
+        }
+
+        return
+      }
+
       setError(err instanceof Error ? err.message : 'Delete failed.')
     }
   }
@@ -89,6 +121,82 @@ export default function RecipesPage() {
 
   return (
     <>
+      {blockedRecipe && (
+        <div className="meal-modal-overlay">
+          <section
+            className="meal-modal recipe-warning-modal"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="recipe-warning-title"
+          >
+            <div className="recipe-warning-icon" aria-hidden="true">
+              ⚠
+            </div>
+
+            <h2 id="recipe-warning-title">
+              {blockedRecipe.name} can't be deleted
+            </h2>
+
+            <p className="muted">
+              This recipe is currently used in your meal plan.
+            </p>
+
+            <div className="affected-weeks">
+              <h3>Affected weeks</h3>
+
+              {checkingWeeks ? (
+                <p className="muted">Checking meal plans...</p>
+              ) : weeksError || affectedWeeks.length === 0 ? (
+                <p className="muted">
+                  The affected weeks could not be identified.
+                  Please check your meal plans.
+                </p>
+              ) : (
+                affectedWeeks.map((week) => (
+                  <Link
+                    key={week}
+                    className="affected-week-link"
+                    to={`/planner?weekStart=${week}`}
+                  >
+                    <span>
+                      {formatWeekRange(fromIsoDate(week))}
+                    </span>
+                    <span>Open →</span>
+                  </Link>
+                ))
+              )}
+            </div>
+
+            <div className="meal-modal-note">
+              Remove this recipe from your meal plans first,
+              then try deleting it again.
+            </div>
+
+            <div className="meal-modal-actions">
+              <button
+                type="button"
+                className="btn"
+                disabled={checkingWeeks}
+                onClick={() => setBlockedRecipe(null)}
+              >
+                Close
+              </button>
+
+              {!checkingWeeks && (
+                <Link
+                  className="btn btn-primary"
+                  to={affectedWeeks.length > 0
+                    ? `/planner?weekStart=${affectedWeeks[0]}`
+                    : '/planner'}
+                >
+                  Open plan
+                </Link>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
+
       <div className="page-header">
         <h1>My Recipes</h1>
         <Link className="btn btn-primary" to="/recipes/new">

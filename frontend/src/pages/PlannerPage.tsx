@@ -1,9 +1,10 @@
 import CopyPlanModal from '../components/CopyPlanModal'
 import { Fragment, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   addDays,
   formatWeekRange,
+  fromIsoDate,
   startOfWeek,
   toIsoDate,
   weekDays,
@@ -38,7 +39,21 @@ function formatServings(servings: number) {
 
 export default function PlannerPage() {
   const { user } = useAuth()
-  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
+  const [searchParams] = useSearchParams()
+
+  const [weekStart, setWeekStart] = useState(() => {
+    const requested = searchParams.get('weekStart')
+
+    if (requested && /^\d{4}-\d{2}-\d{2}$/.test(requested)) {
+      const date = fromIsoDate(requested)
+
+      if (!Number.isNaN(date.getTime()) && toIsoDate(date) === requested) {
+        return startOfWeek(date)
+      }
+    }
+
+    return startOfWeek(new Date())
+  })
   const [entries, setEntries] = useState<MealPlanEntry[]>([])
   const [recipes, setRecipes] = useState<Recipe[]>([])
   const [selectedRecipe, setSelectedRecipe] = useState<Record<string, string>>({})
