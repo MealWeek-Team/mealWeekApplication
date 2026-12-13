@@ -7,6 +7,8 @@ require('dotenv').config();
 const authRoutes = require('./routes/auth');
 const recipeRoutes = require('./routes/recipes');
 const ingredientRoutes = require('./routes/ingredients');
+const ingredientRequestRoutes = require('./routes/ingredientRequests');
+const auditLogRoutes = require('./routes/auditLogs');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -37,6 +39,8 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/recipes', recipeRoutes);
 app.use('/api/ingredients', ingredientRoutes);
+app.use('/api/ingredient-requests', ingredientRequestRoutes);
+app.use('/api/audit-logs', auditLogRoutes);
 
 // MongoDB connection
 mongoose
