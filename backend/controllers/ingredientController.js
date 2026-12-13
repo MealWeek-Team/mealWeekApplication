@@ -1,6 +1,8 @@
-﻿const mongoose = require('mongoose');
+﻿
+const mongoose = require('mongoose');
 const Ingredient = require('../models/Ingredient');
 const Recipe = require('../models/Recipe');
+const AuditLog = require('../models/AuditLog');
 const { mergeRecipeIngredientReferences } = require('../utils/ingredientMerge');
 
 // GET /api/ingredients
@@ -48,6 +50,11 @@ async function createIngredient(req, res) {
             name: name.trim(),
             unit: unit.trim(),
             category: typeof category === 'string' ? category.trim() : undefined
+        });
+
+        await AuditLog.create({
+            user: req.userId,
+            action: 'ingredient_created'
         });
 
         return res.status(201).json(ingredient);
@@ -104,6 +111,11 @@ async function updateIngredient(req, res) {
         if (unit !== undefined) ingredient.unit = unit.trim();
 
         await ingredient.save();
+
+        await AuditLog.create({
+            user: req.userId,
+            action: 'ingredient_updated'
+        });
 
         return res.status(200).json(ingredient);
     } catch (error) {
@@ -202,6 +214,14 @@ async function mergeIngredient(req, res) {
                 { session }
             );
 
+            await AuditLog.create(
+                [{
+                    user: req.userId,
+                    action: 'ingredient_merged'
+                }],
+                { session }
+            );
+
             result = {
                 message: 'Ingredients merged successfully',
                 mergedIngredient: source.name,
@@ -264,6 +284,14 @@ async function deleteIngredient(req, res) {
 
             await Ingredient.deleteOne(
                 { _id: ingredient._id },
+                { session }
+            );
+
+            await AuditLog.create(
+                [{
+                    user: req.userId,
+                    action: 'ingredient_deleted'
+                }],
                 { session }
             );
         });
