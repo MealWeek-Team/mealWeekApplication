@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate} from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate} from 'react-router-dom'
 import { useAuth } from '../auth/useAuth.ts'
 
 const links = [
@@ -12,6 +12,7 @@ export default function AppLayout() {
 
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
 
   function handleSignOut() {
     signOut()
@@ -41,7 +42,7 @@ export default function AppLayout() {
         )}
         
       </header>
-      <main className="page">
+      <main className={`page${pathname === '/planner' ? ' page-wide' : ''}`}>
         <Outlet />
       </main>
     </>

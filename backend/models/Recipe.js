@@ -33,6 +33,16 @@ const recipeSchema = new mongoose.Schema(
             required: true,
             min: 0
         },
+        servings: {
+            type: Number,
+            required: true,
+            min: 1,
+            default: 1,
+            validate: {
+                validator: Number.isInteger,
+                message: 'Servings must be a positive integer'
+            }
+        },
         tags: {
             type: [String],
             default: []

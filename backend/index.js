@@ -9,6 +9,8 @@ const recipeRoutes = require('./routes/recipes');
 const ingredientRoutes = require('./routes/ingredients');
 const ingredientRequestRoutes = require('./routes/ingredientRequests');
 const auditLogRoutes = require('./routes/auditLogs');
+const mealPlanRoutes = require('./routes/mealPlans');
+const shoppingListRoutes = require('./routes/shoppingLists');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -41,6 +43,8 @@ app.use('/api/recipes', recipeRoutes);
 app.use('/api/ingredients', ingredientRoutes);
 app.use('/api/ingredient-requests', ingredientRequestRoutes);
 app.use('/api/audit-logs', auditLogRoutes);
+app.use('/api/meal-plans', mealPlanRoutes);
+app.use('/api/shopping-lists', shoppingListRoutes);
 
 // MongoDB connection
 mongoose

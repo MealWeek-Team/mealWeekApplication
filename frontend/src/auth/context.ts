@@ -6,7 +6,7 @@ export type AuthValue = {
   user: User | null
   loading: boolean
   loginWithGoogle: (credential: string) => Promise<void>
-  devSignInAdmin: () => void
+  loginWithPassword: (email: string, password: string) => Promise<User>
   signOut: () => void
 }
 
