@@ -80,7 +80,7 @@ function ShoppingListEditor({ list, userId }: {
 
         const newItem: ShoppingItem = {
             ingredientId: `extra-${crypto.randomUUID()}`,
-            name: name.trim(),
+            name: name.trim().charAt(0).toUpperCase() + name.trim().slice(1),
             quantity: amount,
             unit: unit.trim(),
         }
