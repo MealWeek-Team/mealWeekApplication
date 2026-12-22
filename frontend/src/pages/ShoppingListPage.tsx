@@ -78,12 +78,12 @@ function ShoppingListEditor({ list, userId }: {
             return
         }
 
-        const newItem: ShoppingItem = {
-            ingredientId: `extra-${crypto.randomUUID()}`,
-            name: name.trim().charAt(0).toUpperCase() + name.trim().slice(1),
-            quantity: amount,
-            unit: unit.trim(),
-        }
+         const newItem: ShoppingItem = {
+           ingredientId: `extra-${crypto.randomUUID()}`,
+           name: name.trim().charAt(0).toUpperCase() + name.trim().slice(1).toLowerCase(),
+           quantity: amount,
+           unit: unit.trim().toLowerCase(),
+        } 
 
         setChanges((previous) => ({
             ...previous,
