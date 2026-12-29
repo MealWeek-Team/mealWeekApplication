@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   addDays,
@@ -8,7 +8,7 @@ import {
   weekDays,
 } from '../utils/week'
 import { useAuth } from '../auth/useAuth'
-import { createMealPlan, deleteMealPlan, listMealPlans, updateMealPlanServings, type MealPlanEntry, type MealSlot } from '../api/mealPlans'
+import { copyMealPlanWeek, createMealPlan, deleteMealPlan, listMealPlans, updateMealPlanServings, type MealPlanEntry, type MealSlot } from '../api/mealPlans'
 import { listMyRecipes, type Recipe } from '../api/recipes'
 
 const SLOTS: MealSlot[] = ['breakfast', 'lunch', 'dinner']
@@ -31,12 +31,26 @@ export default function PlannerPage() {
   const [plannedServings, setPlannedServings] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
   const [savingKey, setSavingKey] = useState('')
+  const [copying, setCopying] = useState(false)
+  const [copyConfirmationOpen, setCopyConfirmationOpen] = useState(false)
   const [expandedEntryId, setExpandedEntryId] = useState('')
   const [error, setError] = useState('')
+  const copyConfirmationRef = useRef<HTMLDialogElement>(null)
   const navigate = useNavigate()
   const days = weekDays(weekStart)
   const weekStartIso = toIsoDate(weekStart)
   const weekEndIso = toIsoDate(addDays(weekStart, 6))
+
+  useEffect(() => {
+    const dialog = copyConfirmationRef.current
+    if (!dialog) return
+
+    if (copyConfirmationOpen && !dialog.open) {
+      dialog.showModal()
+    } else if (!copyConfirmationOpen && dialog.open) {
+      dialog.close()
+    }
+  }, [copyConfirmationOpen])
 
   useEffect(() => {
     if (!user) return
@@ -142,6 +156,39 @@ export default function PlannerPage() {
     }
   }
 
+  async function performCopyPreviousWeek(overwrite: boolean) {
+    setError('')
+    setCopying(true)
+
+    try {
+      const copiedEntries = await copyMealPlanWeek(
+        toIsoDate(addDays(weekStart, -7)),
+        weekStartIso,
+        overwrite,
+      )
+      setEntries(copiedEntries)
+      setPlannedServings(Object.fromEntries(
+        copiedEntries.map((entry) => [entry.id, String(entry.servings)]),
+      ))
+      setExpandedEntryId('')
+      setCopyConfirmationOpen(false)
+    } catch (err) {
+      setCopyConfirmationOpen(false)
+      setError(err instanceof Error ? err.message : 'Failed to copy the previous week.')
+    } finally {
+      setCopying(false)
+    }
+  }
+
+  function handleCopyPreviousWeek() {
+    if (entries.length > 0) {
+      setCopyConfirmationOpen(true)
+      return
+    }
+
+    void performCopyPreviousWeek(false)
+  }
+
   return (
     <>
       <div className="page-header">
@@ -150,8 +197,16 @@ export default function PlannerPage() {
           <p className="muted">{formatWeekRange(weekStart)}</p>
         </div>
         <div className="actions">
-          <button type="button" className="btn" onClick={() => shiftWeek(-7)}>Previous</button>
-          <button type="button" className="btn" onClick={() => shiftWeek(7)}>Next</button>
+          <button type="button" className="btn" disabled={copying} onClick={() => shiftWeek(-7)}>Previous</button>
+          <button type="button" className="btn" disabled={copying} onClick={() => shiftWeek(7)}>Next</button>
+          <button
+            type="button"
+            className="btn"
+            disabled={loading || copying || savingKey !== ''}
+            onClick={handleCopyPreviousWeek}
+          >
+            Copy previous week
+          </button>
           <button type="button" className="btn btn-primary" onClick={handleGenerate}>Generate shopping list</button>
         </div>
       </div>
@@ -265,6 +320,39 @@ export default function PlannerPage() {
           ))}
         </div>
       )}
+      <dialog
+        ref={copyConfirmationRef}
+        className="confirmation-dialog"
+        aria-labelledby="copy-week-title"
+        aria-describedby="copy-week-description"
+        onCancel={(event) => {
+          event.preventDefault()
+          if (!copying) setCopyConfirmationOpen(false)
+        }}
+      >
+        <h2 id="copy-week-title">Replace this week&apos;s plan?</h2>
+        <p id="copy-week-description">
+          This week already contains meals. Copying the previous week will replace all of them. Apply?
+        </p>
+        <div className="actions">
+          <button
+            type="button"
+            className="btn"
+            disabled={copying}
+            onClick={() => setCopyConfirmationOpen(false)}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={copying}
+            onClick={() => void performCopyPreviousWeek(true)}
+          >
+            {copying ? 'Applying...' : 'Apply'}
+          </button>
+        </div>
+      </dialog>
     </>
   )
 }

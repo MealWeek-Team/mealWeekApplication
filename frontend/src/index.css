@@ -38,6 +38,12 @@ h1 { font-size: 24px; margin: 0 0 16px; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-primary { background: var(--green); border-color: var(--green); color: #fff; }
 
+.confirmation-dialog { width: min(420px, calc(100vw - 48px)); border: 1px solid var(--border);
+  border-radius: 10px; padding: 24px; color: var(--text); background: var(--card); }
+.confirmation-dialog::backdrop { background: rgb(0 0 0 / 45%); }
+.confirmation-dialog h2 { font-size: 18px; margin: 0 0 10px; }
+.confirmation-dialog p { margin: 0; }
+.confirmation-dialog .actions { justify-content: flex-end; margin-top: 20px; }
 
 .actions, .tags, .tag-options, .checkbox, .ingredient-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .tags { gap: 6px; }
