@@ -5,6 +5,7 @@ const { requireAuth } = require('../middleware/auth');
 
 const {
     getMealPlans,
+    copyMealPlanWeek,
     createMealPlan,
     updateMealPlan,
     deleteMealPlan
@@ -17,6 +18,9 @@ router.use(requireAuth);
 
 // GET /api/meal-plans
 router.get('/', getMealPlans);
+
+// POST /api/meal-plans/copy-week
+router.post('/copy-week', copyMealPlanWeek);
 
 // POST /api/meal-plans
 router.post('/', createMealPlan);

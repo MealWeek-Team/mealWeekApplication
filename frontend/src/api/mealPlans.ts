@@ -46,6 +46,18 @@ export async function listMealPlans(from: string, to: string): Promise<MealPlanE
     return entries.map(fromApiMealPlan)
 }
 
+export async function copyMealPlanWeek(
+    sourceWeekStart: string,
+    targetWeekStart: string,
+    overwrite: boolean,
+): Promise<MealPlanEntry[]> {
+    const entries = await apiFetch<ApiMealPlanEntry[]>('/api/meal-plans/copy-week', {
+        method: 'POST',
+        body: JSON.stringify({ sourceWeekStart, targetWeekStart, overwrite }),
+    })
+    return entries.map(fromApiMealPlan)
+}
+
 export async function createMealPlan(input: {
     date: string
     mealSlot: MealSlot
