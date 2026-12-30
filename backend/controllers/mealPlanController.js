@@ -19,6 +19,20 @@ function isValidServings(servings) {
     return Number.isInteger(servings) && servings > 0;
 }
 
+function isMonday(date) {
+    return new Date(`${date}T00:00:00.000Z`).getUTCDay() === 1;
+}
+
+function addDays(date, days) {
+    const result = new Date(`${date}T00:00:00.000Z`);
+    result.setUTCDate(result.getUTCDate() + days);
+    return result.toISOString().slice(0, 10);
+}
+
+function getWeekEndDate(weekStart) {
+    return addDays(weekStart, 6);
+}
+
 // GET /api/meal-plans
 async function getMealPlans(req, res) {
     try {
@@ -72,6 +86,142 @@ async function getMealPlans(req, res) {
             message: 'Failed to retrieve meal plans'
         });
     }
+}
+
+// POST /api/meal-plans/copy-week
+async function copyMealPlanWeek(req, res) {
+    const {
+        sourceWeekStart,
+        targetWeekStart,
+        overwrite = false
+    } = req.body ?? {};
+
+    if (!isValidDate(sourceWeekStart) || !isValidDate(targetWeekStart)) {
+        return res.status(400).json({
+            message: 'Source and target week starts must be valid YYYY-MM-DD dates'
+        });
+    }
+
+    if (!isMonday(sourceWeekStart) || !isMonday(targetWeekStart)) {
+        return res.status(400).json({
+            message: 'Source and target weeks must start on a Monday'
+        });
+    }
+
+    if (sourceWeekStart === targetWeekStart) {
+        return res.status(400).json({
+            message: 'Source and target weeks must be different'
+        });
+    }
+
+    if (typeof overwrite !== 'boolean') {
+        return res.status(400).json({
+            message: 'Overwrite confirmation must be a boolean'
+        });
+    }
+
+    let session;
+    let outcome;
+
+    try {
+        session = await mongoose.startSession();
+        await session.withTransaction(async () => {
+            const sourceEntries = await MealPlan.find({
+                user: req.userId,
+                date: {
+                    $gte: sourceWeekStart,
+                    $lte: getWeekEndDate(sourceWeekStart)
+                }
+            })
+                .session(session)
+                .sort({ date: 1, mealSlot: 1 });
+
+            if (sourceEntries.length === 0) {
+                outcome = { type: 'empty-source' };
+                return;
+            }
+
+            const targetFilter = {
+                user: req.userId,
+                date: {
+                    $gte: targetWeekStart,
+                    $lte: getWeekEndDate(targetWeekStart)
+                }
+            };
+            const targetEntries = await MealPlan.find(targetFilter)
+                .select('_id')
+                .session(session);
+
+            if (targetEntries.length > 0 && !overwrite) {
+                outcome = { type: 'target-not-empty' };
+                return;
+            }
+
+            if (targetEntries.length > 0) {
+                await MealPlan.deleteMany(targetFilter).session(session);
+            }
+
+            const entriesToCopy = sourceEntries.map((entry) => {
+                const recipeId = entry.recipe && entry.recipe._id
+                    ? entry.recipe._id
+                    : entry.recipe;
+                const dayOffset = Math.round(
+                    (Date.parse(`${entry.date}T00:00:00.000Z`) -
+                        Date.parse(`${sourceWeekStart}T00:00:00.000Z`)) /
+                    86400000
+                );
+
+                return {
+                    user: req.userId,
+                    date: addDays(targetWeekStart, dayOffset),
+                    mealSlot: entry.mealSlot,
+                    recipe: recipeId,
+                    servings: entry.servings
+                };
+            });
+
+            const copiedEntries = await MealPlan.insertMany(entriesToCopy, {
+                session
+            });
+            await MealPlan.populate(copiedEntries, {
+                path: 'recipe',
+                select: 'name servings',
+                options: { session }
+            });
+            outcome = { type: 'copied', entries: copiedEntries };
+        });
+    } catch (error) {
+        if (error.name === 'ValidationError' || error.name === 'CastError') {
+            return res.status(400).json({
+                message: error.message
+            });
+        }
+
+        console.error('Copy meal plan week error:', error);
+
+        return res.status(500).json({
+            message: 'Failed to copy the weekly meal plan'
+        });
+    } finally {
+        if (session) {
+            await session.endSession();
+        }
+    }
+
+    if (outcome.type === 'empty-source') {
+        return res.status(404).json({
+            message: 'No meal plan was found for the source week'
+        });
+    }
+
+    if (outcome.type === 'target-not-empty') {
+        return res.status(409).json({
+            code: 'TARGET_WEEK_NOT_EMPTY',
+            message: 'The target week already contains meals. Confirm overwrite to replace them.'
+        });
+    }
+
+    return res.status(201).json(outcome.entries);
 }
 
 // POST /api/meal-plans
@@ -271,6 +421,7 @@ async function deleteMealPlan(req, res) {
 
 module.exports = {
     getMealPlans,
+    copyMealPlanWeek,
     createMealPlan,
     updateMealPlan,
     deleteMealPlan
