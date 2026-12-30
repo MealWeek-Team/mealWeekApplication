@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import AuditLog from '../components/AuditLog'
+import IngredientRequests from '../components/IngredientRequests'
 import {
   getIngredientCatalog,
   createIngredient,
@@ -332,6 +333,16 @@ export default function AdminPage() {
       </section>
 
       <AuditLog refreshKey={auditRefresh} />
+      <IngredientRequests
+        onReviewed={() => {
+          setAuditRefresh((current) => current + 1)
+          getIngredientCatalog()
+            .then(setIngredients)
+            .catch(() => {
+              setError('Request reviewed, but the catalog could not be refreshed.')
+            })
+        }}
+      />
 
       <h2>All ingredients</h2>
 
