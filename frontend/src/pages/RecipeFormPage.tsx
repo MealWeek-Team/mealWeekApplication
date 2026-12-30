@@ -2,6 +2,7 @@ import { useState, type FormEvent, useEffect } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth.ts'
 import RecipeIngredients, { type IngredientDraft } from '../components/RecipeIngredients'
+import IngredientRequestForm from '../components/IngredientRequestForm'
 import { getIngredientCatalog, isValidQuantity, type Ingredient } from '../api/ingredients'
 import { DIETARY_TAGS, createRecipe, getRecipe, type RecipeInput, updateRecipe } from '../api/recipes'
 
@@ -151,7 +152,10 @@ export default function RecipeFormPage() {
         ) : catalogError ? (
           <p role="alert" className="error">{catalogError}</p>
         ) : (
-          <RecipeIngredients catalog={ingredientCatalog} value={ingredients} onChange={setIngredients} />
+          <>
+            <RecipeIngredients catalog={ingredientCatalog} value={ingredients} onChange={setIngredients} />
+            <IngredientRequestForm />
+          </>
         )}
       </fieldset>
 

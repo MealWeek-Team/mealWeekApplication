@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react'
+import IngredientRequests from '../components/IngredientRequests'
 import {
   getIngredientCatalog,
   createIngredient,
@@ -327,6 +328,16 @@ export default function AdminPage() {
           </button>
         </div>
       </section>
+
+      <IngredientRequests
+        onReviewed={() => {
+          getIngredientCatalog()
+            .then(setIngredients)
+            .catch(() => {
+              setError('Request reviewed, but the catalog could not be refreshed.')
+            })
+        }}
+      />
 
       <h2>All ingredients</h2>
 
