@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react"
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../auth/useAuth.ts'
 
@@ -76,6 +76,7 @@ export default function LoginPage() {
                 />
 
                 {error && <p role="alert" className="error">{error}</p>}
+                <p className="muted">New to MealWeek? <Link to="/register">Create an account</Link></p>
             </div>
         </div>
     );

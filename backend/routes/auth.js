@@ -19,27 +19,42 @@ function signToken(user) {
 
 router.post('/register', async (req, res) => {
     try {
-        const { name, email, password } = req.body;
-        if (!name?.trim() || !email?.trim() || !password || password.length < 6) {
-            return res.status(400).json({ message: 'Name, email and password (min 6 chars) are required' });
+        const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+        const email = typeof req.body?.email === 'string'
+            ? req.body.email.trim().toLowerCase()
+            : '';
+        const password = req.body?.password;
+        if (
+            !name || name.length > 100 ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
+            typeof password !== 'string' || password.length < 8 || password.length > 128
+        ) {
+            return res.status(400).json({
+                message: 'Enter a valid name and email, and a password between 8 and 128 characters.'
+            });
         }
 
-        const existing = await User.findOne({ email: email.toLowerCase().trim() });
+        const existing = await User.findOne({ email });
         if (existing) {
             return res.status(409).json({ message: 'User with this email already exists' });
         }
 
         const passwordHash = await bcrypt.hash(password, 10);
         const user = await User.create({
-            name: name.trim(),
-            email: email.toLowerCase().trim(),
+            name,
+            email,
             passwordHash,
-            authProvider: 'local',
+            authProvider: 'local'
         });
 
-        res.status(201).json({ token: signToken(user), user: user.toPublicJSON() });
+        return res.status(201).json({ token: signToken(user), user: user.toPublicJSON() });
     } catch (err) {
-        res.status(500).json({ message: err.message });
+        if (err.code === 11000) {
+            return res.status(409).json({ message: 'User with this email already exists' });
+        }
+
+        console.error('Registration error:', err);
+        return res.status(500).json({ message: 'Registration failed' });
     }
 });
 
@@ -79,18 +94,26 @@ router.post('/google', async (req, res) => {
             audience: process.env.GOOGLE_CLIENT_ID,
         });
         const payload = ticket.getPayload();
-        if (!payload?.email) {
-            return res.status(400).json({ message: 'Google account has no email' });
+        if (!payload?.email || payload.email_verified !== true) {
+            return res.status(401).json({
+                message: 'A Google account with a verified email is required.'
+            });
         }
 
         let user = await User.findOne({ email: payload.email.toLowerCase() });
+        if (user?.googleId && user.googleId !== payload.sub) {
+            return res.status(401).json({
+                message: 'This Google account is not linked to the existing user.'
+            });
+        }
+
         if (!user) {
             user = await User.create({
                 name: payload.name || payload.email.split('@')[0],
                 email: payload.email.toLowerCase(),
                 googleId: payload.sub,
                 avatarUrl: payload.picture,
-                authProvider: 'google',
+                authProvider: 'google'
             });
         } else if (!user.googleId) {
             user.googleId = payload.sub;
