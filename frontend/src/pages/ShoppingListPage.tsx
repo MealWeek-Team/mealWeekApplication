@@ -182,7 +182,7 @@ function ShoppingListEditor({ list, userId }: {
                     flexDirection: 'column',
                     gap: '12px',
                 }}>
-                    <label>
+                    <label className="field">
                         Item name
                         <input
                             type="text"
@@ -193,7 +193,7 @@ function ShoppingListEditor({ list, userId }: {
                         />
                     </label>
 
-                    <label>
+                    <label className="field">
                         Quantity
                         <input
                             type="number"
@@ -205,7 +205,7 @@ function ShoppingListEditor({ list, userId }: {
                         />
                     </label>
 
-                    <label>
+                    <label className="field">
                         Unit
                         <input
                             type="text"
