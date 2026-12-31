@@ -7,11 +7,13 @@ import ShoppingListPage from './pages/ShoppingListPage'
 import AdminPage from './pages/AdminPage'
 import LoginPage from './pages/LoginPage' 
 import RecipeFormPage from './pages/RecipeFormPage'
+import RegisterPage from './pages/RegisterPage'
 
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>

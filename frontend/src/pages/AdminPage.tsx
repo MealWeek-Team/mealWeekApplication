@@ -1,5 +1,7 @@
 
 import { useEffect, useState } from 'react'
+import AuditLog from '../components/AuditLog'
+import IngredientRequests from '../components/IngredientRequests'
 import {
   getIngredientCatalog,
   createIngredient,
@@ -21,6 +23,7 @@ export default function AdminPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [auditRefresh, setAuditRefresh] = useState(0)
 
   useEffect(() => {
     getIngredientCatalog()
@@ -46,6 +49,7 @@ export default function AdminPage() {
     try {
       await action()
       setSuccess(message)
+      setAuditRefresh(value => value + 1)
 
       try {
         const updated = await getIngredientCatalog()
@@ -327,6 +331,18 @@ export default function AdminPage() {
           </button>
         </div>
       </section>
+
+      <AuditLog refreshKey={auditRefresh} />
+      <IngredientRequests
+        onReviewed={() => {
+          setAuditRefresh((current) => current + 1)
+          getIngredientCatalog()
+            .then(setIngredients)
+            .catch(() => {
+              setError('Request reviewed, but the catalog could not be refreshed.')
+            })
+        }}
+      />
 
       <h2>All ingredients</h2>
 
